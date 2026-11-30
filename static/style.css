@@ -1,0 +1,536 @@
+/* ============================================================
+   style.css - design for the whole website
+   Theme: green, white and light grey
+   ============================================================ */
+
+/* ---------- 1. Colours and basic settings ---------- */
+:root {
+    --green-dark: #1b525e;
+    --green: #2e7d32;
+    --green-medium: #43a047;
+    --green-light: #e8f5e9;
+    --grey-light: #f4f6f5;
+    --grey-border: #dfe5e1;
+    --text-dark: #263238;
+    --text-grey: #607d8b;
+    --white: #ffffff;
+    --shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    --shadow-hover: 0 10px 28px rgba(0, 0, 0, 0.15);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    color: var(--text-dark);
+    background: var(--white);
+    line-height: 1.6;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+ul {
+    list-style: none;
+}
+
+.container {
+    width: 90%;
+    max-width: 1150px;
+    margin: 0 auto;
+}
+
+.center-text {
+    text-align: center;
+}
+
+.center-button {
+    text-align: center;
+    margin-top: 35px;
+}
+
+/* ---------- 2. Buttons ---------- */
+.btn {
+    display: inline-block;
+    padding: 11px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 1rem;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.btn-primary {
+    background: var(--green);
+    color: var(--white);
+}
+
+.btn-primary:hover {
+    background: var(--green-dark);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+}
+
+.btn-outline {
+    border-color: var(--green);
+    color: var(--green);
+    background: transparent;
+}
+
+.btn-outline:hover {
+    background: var(--green);
+    color: var(--white);
+}
+
+.btn-light {
+    background: var(--white);
+    color: var(--green-dark);
+}
+
+.btn-light:hover {
+    background: var(--green-light);
+    transform: translateY(-2px);
+}
+
+.btn-small {
+    padding: 8px 18px;
+    font-size: 0.95rem;
+}
+
+.btn-large {
+    padding: 14px 32px;
+    font-size: 1.1rem;
+}
+
+.btn-block {
+    display: block;
+    text-align: center;
+    width: 100%;
+}
+
+/* ---------- 3. Navigation bar ---------- */
+.navbar {
+    background: var(--white);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.nav-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 0;
+}
+
+.brand {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--green);
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+}
+
+.nav-links > a {
+    font-weight: 500;
+    padding: 4px 0;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+}
+
+.nav-links > a:hover,
+.nav-links > a.active {
+    color: var(--green);
+    border-bottom-color: var(--green);
+}
+
+.nav-toggle {
+    display: none;
+    background: none;
+    border: none;
+    font-size: 1.8rem;
+    color: var(--green);
+    cursor: pointer;
+}
+
+/* Register dropdown */
+.dropdown {
+    position: relative;
+}
+
+.dropdown-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 100%;
+    min-width: 170px;
+    background: var(--white);
+    border-radius: 10px;
+    box-shadow: var(--shadow-hover);
+    overflow: hidden;
+    padding-top: 6px;
+}
+
+.dropdown:hover .dropdown-menu,
+.dropdown:focus-within .dropdown-menu {
+    display: block;
+}
+
+.dropdown-menu a {
+    display: block;
+    padding: 12px 18px;
+    transition: background 0.2s;
+}
+
+.dropdown-menu a:hover {
+    background: var(--green-light);
+    color: var(--green-dark);
+}
+
+/* ---------- 4. Flash messages ---------- */
+.flash-container {
+    margin-top: 18px;
+}
+
+.flash {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 18px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    font-weight: 500;
+}
+
+.flash-success { background: #e8f5e9; color: #1b5e20; border-left: 5px solid #2e7d32; }
+.flash-error   { background: #fdecea; color: #b71c1c; border-left: 5px solid #d32f2f; }
+.flash-info    { background: #e3f2fd; color: #0d47a1; border-left: 5px solid #1976d2; }
+
+.flash-close {
+    background: none;
+    border: none;
+    font-size: 1.4rem;
+    cursor: pointer;
+    color: inherit;
+}
+
+/* ---------- 5. Hero section ---------- */
+/* If static/images/hero.jpg exists it is shown; if not, the green gradient is shown. */
+.hero {
+    min-height: 82vh;
+    display: flex;
+    align-items: center;
+    color: var(--white);
+    background:
+        linear-gradient(rgba(10, 50, 20, 0.65), rgba(10, 50, 20, 0.65)),
+        url("../images/hero.jpg") center / cover no-repeat,
+        linear-gradient(135deg, #1b5e20, #43a047);
+}
+
+.hero-content {
+    max-width: 780px;
+    margin-left: 5%;
+}
+
+.hero h1 {
+    font-size: 3.2rem;
+    line-height: 1.2;
+    margin-bottom: 18px;
+}
+
+.hero p {
+    font-size: 1.2rem;
+    margin-bottom: 30px;
+    opacity: 0.95;
+}
+
+.hero-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+/* ---------- 6. General sections ---------- */
+.section {
+    padding: 75px 0;
+}
+
+.section-grey {
+    background: var(--grey-light);
+}
+
+.section-title {
+    text-align: center;
+    font-size: 2.1rem;
+    color: var(--green-dark);
+    margin-bottom: 8px;
+}
+
+.section-title.left { text-align: left; margin-bottom: 18px; }
+.section-title.white { color: var(--white); margin-bottom: 35px; }
+
+.section-subtitle {
+    text-align: center;
+    color: var(--text-grey);
+    margin-bottom: 40px;
+    font-size: 1.05rem;
+}
+
+.empty-message {
+    text-align: center;
+    color: var(--text-grey);
+    padding: 30px;
+    font-size: 1.1rem;
+}
+
+.page-banner {
+    background: linear-gradient(135deg, var(--green-dark), var(--green-medium));
+    color: var(--white);
+    text-align: center;
+    padding: 55px 0;
+}
+
+.page-banner h1 { font-size: 2.4rem; }
+
+/* ---------- 7. How it works ---------- */
+.steps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 24px;
+}
+
+.step-card {
+    background: var(--white);
+    border: 1px solid var(--grey-border);
+    border-radius: 16px;
+    padding: 28px 22px;
+    text-align: center;
+    transition: all 0.3s ease;
+}
+
+.step-card:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--green-medium);
+}
+
+.step-number {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background: var(--green-light);
+    color: var(--green);
+    font-size: 1.5rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.step-card h3 { margin-bottom: 6px; color: var(--green-dark); }
+.step-card p  { color: var(--text-grey); }
+
+/* ---------- 8. Event cards ---------- */
+.event-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 26px;
+}
+
+.event-card {
+    background: var(--white);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+.event-card:hover {
+    transform: translateY(-8px);
+    box-shadow: var(--shadow-hover);
+}
+
+.event-banner {
+    height: 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3.2rem;
+    background: linear-gradient(135deg, #81c784, #2e7d32);
+}
+
+.event-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.event-body h3 { margin: 10px 0 2px; color: var(--green-dark); }
+.event-ngo { color: var(--text-grey); font-size: 0.9rem; margin-bottom: 10px; }
+.event-desc { margin-bottom: 12px; font-size: 0.95rem; }
+
+.event-info {
+    margin-bottom: 18px;
+    font-size: 0.92rem;
+    flex: 1;
+}
+
+.event-info li { padding: 2px 0; }
+
+.badge {
+    display: inline-block;
+    background: var(--green-light);
+    color: var(--green-dark);
+    padding: 3px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    align-self: flex-start;
+}
+
+/* ---------- 9. About section ---------- */
+.about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 45px;
+    align-items: center;
+}
+
+.about-grid p { margin-bottom: 14px; }
+
+/* If static/images/about.jpg exists it is shown; otherwise a green gradient. */
+.about-image {
+    min-height: 340px;
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    background:
+        url("../images/about.jpg") center / cover no-repeat,
+        linear-gradient(135deg, #a5d6a7, #2e7d32);
+}
+
+.tick-list li {
+    padding: 4px 0;
+    color: var(--green-dark);
+    font-weight: 500;
+}
+
+/* ---------- 10. Impact statistics ---------- */
+.stats-section {
+    background: linear-gradient(135deg, var(--green-dark), var(--green));
+    padding: 65px 0;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 24px;
+}
+
+.stat-box {
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 16px;
+    padding: 28px 10px;
+    text-align: center;
+    color: var(--white);
+    transition: transform 0.3s;
+}
+
+.stat-box:hover { transform: translateY(-5px); }
+.stat-number { font-size: 2.8rem; font-weight: 700; display: block; }
+
+/* ---------- 11. Contact ---------- */
+.contact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 24px;
+}
+
+.contact-card {
+    background: var(--grey-light);
+    border-radius: 16px;
+    padding: 28px;
+    text-align: center;
+    transition: all 0.3s;
+}
+
+.contact-card:hover { background: var(--green-light); transform: translateY(-5px); }
+.contact-icon { font-size: 2.2rem; }
+.contact-card h3 { color: var(--green-dark); margin: 6px 0; }
+
+/* ---------- 12. Footer ---------- */
+.footer {
+    background: #12381a;
+    color: #cfe3d2;
+    padding-top: 50px;
+}
+
+.footer-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1.5fr;
+    gap: 35px;
+    padding-bottom: 35px;
+}
+
+.footer h3, .footer h4 { color: var(--white); margin-bottom: 12px; }
+.footer a { display: block; padding: 3px 0; transition: color 0.2s; }
+.footer a:hover { color: #a5d6a7; }
+
+.footer-bottom {
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    text-align: center;
+    padding: 18px 10px;
+    font-size: 0.9rem;
+}
+
+/* ---------- 13. Responsive design (phones and tablets) ---------- */
+@media (max-width: 800px) {
+    .nav-toggle { display: block; }
+
+    .nav-links {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: var(--white);
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 20px 5%;
+        box-shadow: 0 8px 14px rgba(0, 0, 0, 0.1);
+    }
+
+    .nav-links.open { display: flex; }
+
+    .dropdown-menu {
+        display: block;
+        position: static;
+        box-shadow: none;
+        padding-top: 4px;
+    }
+
+    .hero h1 { font-size: 2.2rem; }
+    .hero-content { margin-left: 0; }
+    .about-grid { grid-template-columns: 1fr; }
+    .footer-grid { grid-template-columns: 1fr; }
+}

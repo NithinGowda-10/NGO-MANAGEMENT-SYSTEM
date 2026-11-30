@@ -1,0 +1,144 @@
+{% extends "ngo/layout.html" %}
+
+{% block title %}NGO Dashboard - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header dash-header-row">
+    <div>
+        <h1>Welcome, {{ session["user_name"] }}! 🏢</h1>
+        <p>Here is an overview of your events and volunteers.</p>
+    </div>
+    <a href="{{ url_for('ngo_event_add') }}" class="btn btn-primary">➕ Add New Event</a>
+</div>
+
+<!-- ========== FOUR STATISTICS CARDS (numbers come from the database) ========== -->
+<div class="stat-cards">
+    <div class="stat-card">
+        <div class="stat-icon">👥</div>
+        <div><span class="stat-value">{{ total_volunteers }}</span><span class="stat-label">Total Volunteers</span></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">📅</div>
+        <div><span class="stat-value">{{ total_events }}</span><span class="stat-label">Total Events</span></div>
+    </div>
+    <a href="{{ url_for('ngo_applications', status='Pending') }}" class="stat-link">
+        <div class="stat-card stat-card-warn">
+            <div class="stat-icon">⏳</div>
+            <div><span class="stat-value">{{ pending_applications }}</span><span class="stat-label">Pending Applications</span></div>
+        </div>
+    </a>
+    <a href="{{ url_for('ngo_applications', status='Approved') }}" class="stat-link">
+        <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div><span class="stat-value">{{ approved_applications }}</span><span class="stat-label">Approved Applications</span></div>
+        </div>
+    </a>
+</div>
+
+<div class="panel-grid">
+
+    <!-- ========== RECENT ACTIVITY ========== -->
+    <div class="panel">
+        <div class="panel-title"><h2>Recent Activity</h2></div>
+
+        {% if recent_activity %}
+        <ul class="activity-list">
+            {% for item in recent_activity %}
+            <li>
+                {% if item["kind"] == "applied" %}
+                    <div class="activity-icon">📝</div>
+                    <div>
+                        <p><strong>{{ item["full_name"] }}</strong> applied for <strong>{{ item["title"] }}</strong>
+                           <span class="status status-{{ item['detail']|lower }}">{{ item["detail"] }}</span></p>
+                        <small>{{ item["happened_on"][:10]|pretty_date }}</small>
+                    </div>
+                {% else %}
+                    <div class="activity-icon">🕒</div>
+                    <div>
+                        <p><strong>{{ item["full_name"] }}</strong> was marked
+                           <span class="status status-{{ item['detail']|lower }}">{{ item["detail"] }}</span>
+                           for <strong>{{ item["title"] }}</strong></p>
+                        <small>{{ item["happened_on"][:10]|pretty_date }}</small>
+                    </div>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+            <p class="empty-note">No activity yet. When volunteers apply for your events, you will see it here.</p>
+        {% endif %}
+    </div>
+
+    <!-- ========== RIGHT COLUMN: ATTENDANCE + UPCOMING EVENTS ========== -->
+    <div>
+        <div class="panel panel-gap">
+            <div class="panel-title"><h2>Attendance Statistics</h2></div>
+
+            <div class="mini-stats">
+                <div><strong>{{ present_count }}</strong><span>Present</span></div>
+                <div><strong>{{ absent_count }}</strong><span>Absent</span></div>
+                <div><strong>{{ "%g"|format(hours_given) }}</strong><span>Hours Given</span></div>
+            </div>
+
+            <p class="rate-label">Attendance rate: <strong>{{ attendance_rate }}%</strong></p>
+            <div class="progress"><div class="progress-bar" style="width: {{ attendance_rate }}%"></div></div>
+
+            {% if awaiting_attendance > 0 %}
+                <a href="{{ url_for('ngo_attendance') }}" class="reminder reminder-link">⚠️ {{ awaiting_attendance }} approved volunteer{{ '' if awaiting_attendance == 1 else 's' }}
+                   ha{{ 's' if awaiting_attendance == 1 else 've' }} no attendance record for a past event. Finish the event →</a>
+            {% endif %}
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">
+                <h2>Your Upcoming Events</h2>
+                <a href="{{ url_for('ngo_events') }}">Manage →</a>
+            </div>
+
+            {% if upcoming_events %}
+            <ul class="event-progress-list">
+                {% for event in upcoming_events %}
+                <li>
+                    <div class="event-progress-head">
+                        <strong>{{ event["title"] }}</strong>
+                        <small>{{ event["event_date"]|pretty_date }}</small>
+                    </div>
+                    <p class="muted">📍 {{ event["location"] }}</p>
+                    <div class="progress"><div class="progress-bar" style="width: {{ event['percent'] }}%"></div></div>
+                    <p class="muted">{{ event["approved_count"] }} of {{ event["volunteers_required"] }} volunteers approved
+                        {% if event["pending_count"] > 0 %} &middot; {{ event["pending_count"] }} pending{% endif %}</p>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+                <p class="empty-note">You have no upcoming events.
+                    <a href="{{ url_for('ngo_event_add') }}">Add your first event</a>.</p>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+<!-- ========== DONATIONS RECEIVED (from the database) ========== -->
+<div class="panel">
+    <div class="panel-title">
+        <h2>Donations Received</h2>
+        <a href="{{ url_for('ngo_donations') }}">View all →</a>
+    </div>
+    <p><strong>{{ donation_summary["total"]|money }}</strong> from
+        {{ donation_summary["donors"] }} donor{{ "s" if donation_summary["donors"] != 1 }}
+        in {{ donation_summary["count"] }} donation{{ "s" if donation_summary["count"] != 1 }}.</p>
+    {% if recent_donations %}
+    <ul class="activity-list">
+        {% for d in recent_donations %}
+        <li>💚 <strong>{{ d["full_name"] }}</strong> donated {{ d["amount"]|money }}
+            <small class="muted">&middot; {{ d["donated_on"][:10]|pretty_date }}</small></li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty-note">No donations received yet.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "ngo/layout.html" %}
+
+{% block title %}Attendance - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header">
+    <h1>Attendance &amp; Hours 🕒</h1>
+    <p>On the event day, open the Entry / Exit desk and type each volunteer's ID when they arrive and when they leave. Hours are calculated automatically.</p>
+</div>
+
+{% if attention_count > 0 %}
+    <p class="reminder">⚠️ {{ attention_count }} event{{ '' if attention_count == 1 else 's' }} still need{{ 's' if attention_count == 1 else '' }} to be finished (some volunteers have no record).</p>
+{% endif %}
+
+<div class="panel">
+    {% if events %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr><th>Event</th><th>Date</th><th>Approved Volunteers</th><th>Records</th><th>Hours Given</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+                {% for event in events %}
+                <tr>
+                    <td><strong>{{ event["title"] }}</strong><br><small class="muted">📍 {{ event["location"] }}</small></td>
+                    <td>{{ event["event_date"]|pretty_date }}</td>
+                    <td>{{ event["approved_count"] }}</td>
+                    <td>{{ event["marked_count"] }} / {{ event["approved_count"] }}</td>
+                    <td>{{ "%g"|format(event["hours"]) }} hrs</td>
+                    <td>
+                        {% if event["state"] == "Complete" %}<span class="status status-approved">Complete</span>
+                        {% elif event["state"] == "Not marked" %}<span class="status status-pending">No records</span>
+                        {% elif event["state"] == "Partly marked" %}<span class="status status-partly">In progress</span>
+                        {% else %}<span class="status status-completed">Upcoming</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if event["state"] == "Upcoming" %}
+                            <span class="muted">Opens on {{ event["event_date"]|pretty_date }}</span>
+                        {% elif event["state"] == "Complete" %}
+                            <a href="{{ url_for('ngo_attendance_sheet', event_id=event['event_id']) }}" class="btn btn-outline btn-small">View</a>
+                        {% else %}
+                            <a href="{{ url_for('ngo_attendance_sheet', event_id=event['event_id']) }}" class="btn btn-primary btn-small">Open Desk</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="empty-note">No event has approved volunteers yet. Approve volunteers on the
+            <a href="{{ url_for('ngo_applications') }}">Applications</a> page first.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,35 @@
+{# ngo/layout.html : the common frame (sidebar + content area) for ALL NGO admin pages #}
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dash-layout">
+
+    <!-- ========== SIDEBAR ========== -->
+    <aside class="sidebar">
+        <div class="sidebar-profile">
+            <div class="avatar">{{ session["user_name"][0]|upper }}</div>
+            <strong>{{ session["user_name"] }}</strong>
+            <small>NGO Admin</small>
+        </div>
+
+        {% set page = request.endpoint %}
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('ngo_dashboard') }}" class="{{ 'active' if page == 'ngo_dashboard' }}">📊 Dashboard</a>
+            <a href="{{ url_for('ngo_events') }}" class="{{ 'active' if page in ['ngo_events', 'ngo_event_add', 'ngo_event_edit', 'ngo_event_detail'] }}">📅 My Events</a>
+            <a href="{{ url_for('ngo_applications') }}" class="{{ 'active' if page == 'ngo_applications' }}">📝 Applications{% if pending_badge > 0 %}<span class="nav-badge">{{ pending_badge }}</span>{% endif %}</a>
+            <a href="{{ url_for('ngo_volunteers') }}" class="{{ 'active' if page == 'ngo_volunteers' }}">👥 Registered Volunteers</a>
+            <a href="{{ url_for('ngo_attendance') }}" class="{{ 'active' if page in ['ngo_attendance', 'ngo_attendance_sheet'] }}">🕒 Attendance</a>
+            <a href="{{ url_for('ngo_donations') }}" class="{{ 'active' if page == 'ngo_donations' }}">💚 Donations</a>
+            <a href="{{ url_for('ngo_profile') }}" class="{{ 'active' if page == 'ngo_profile' }}">🏢 NGO Profile</a>
+            <a href="{{ url_for('change_password') }}" class="{{ 'active' if page == 'change_password' }}">🔒 Change Password</a>
+            <a href="{{ url_for('logout') }}" class="sidebar-logout">🚪 Logout</a>
+        </nav>
+    </aside>
+
+    <!-- ========== PAGE CONTENT ========== -->
+    <section class="dash-main">
+        {% block panel %}{% endblock %}
+    </section>
+
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{#
+   _review_macros.html : the Approve / Reject buttons, written ONCE and used on two pages
+   (the Applications page and the Event details page).
+
+   source        -> "applications" or "event"  (tells Flask which page to return to)
+   filter_status -> the tab the NGO was looking at (so it is kept after the click)
+   filter_event  -> the event filter the NGO was using (kept after the click)
+#}
+{% macro review_actions(application_id, status, attendance_status, name, source, event_id, filter_status='', filter_event='') %}
+<div class="action-row">
+
+    {# Approve is shown unless the volunteer is already approved #}
+    {% if status != 'Approved' %}
+    <form method="POST" action="{{ url_for('review_application', application_id=application_id) }}">
+        <input type="hidden" name="decision" value="approve">
+        <input type="hidden" name="from" value="{{ source }}">
+        <input type="hidden" name="event_id" value="{{ event_id }}">
+        <input type="hidden" name="status" value="{{ filter_status }}">
+        <input type="hidden" name="event" value="{{ filter_event }}">
+        <button type="submit" class="btn btn-primary btn-small">Approve</button>
+    </form>
+    {% endif %}
+
+    {# Reject is shown unless already rejected. It is locked once attendance is recorded. #}
+    {% if status != 'Rejected' %}
+        {% if attendance_status %}
+            <span class="muted">Attendance recorded</span>
+        {% else %}
+        <form method="POST" action="{{ url_for('review_application', application_id=application_id) }}"
+              data-confirm="Reject {{ name }}'s application?">
+            <input type="hidden" name="decision" value="reject">
+            <input type="hidden" name="from" value="{{ source }}">
+            <input type="hidden" name="event_id" value="{{ event_id }}">
+            <input type="hidden" name="status" value="{{ filter_status }}">
+            <input type="hidden" name="event" value="{{ filter_event }}">
+            <button type="submit" class="btn btn-danger btn-small">Reject</button>
+        </form>
+        {% endif %}
+    {% endif %}
+
+</div>
+{% endmacro %}

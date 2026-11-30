@@ -1,0 +1,114 @@
+{% extends "ngo/layout.html" %}
+
+{% block title %}Entry / Exit Desk - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<a href="{{ url_for('ngo_attendance') }}" class="back-link">← Back to attendance</a>
+
+<div class="dash-header">
+    <h1>{{ event["title"] }}</h1>
+    <p>📅 {{ event["event_date"]|pretty_date }} &nbsp;&middot;&nbsp; 📍 {{ event["location"] }}
+       &nbsp;&middot;&nbsp; ⏱️ Planned duration: {{ "%g"|format(event["duration_hours"]) }} hours</p>
+</div>
+
+{% if rows %}
+
+<div class="stat-cards desk-stats">
+    <div class="stat-card"><div class="stat-icon">👥</div>
+        <div><span class="stat-value">{{ summary["approved"] }}</span><span class="stat-label">Approved</span></div></div>
+    <div class="stat-card"><div class="stat-icon">🟢</div>
+        <div><span class="stat-value">{{ summary["inside"] }}</span><span class="stat-label">Inside now</span></div></div>
+    <div class="stat-card"><div class="stat-icon">✅</div>
+        <div><span class="stat-value">{{ summary["done"] }}</span><span class="stat-label">Checked out</span></div></div>
+    <div class="stat-card"><div class="stat-icon">⏳</div>
+        <div><span class="stat-value">{{ summary["waiting"] }}</span><span class="stat-label">Not arrived</span></div></div>
+</div>
+
+{% if is_event_day %}
+<div class="panel desk-panel">
+    <div class="panel-title"><h2>Entry / Exit Desk</h2></div>
+    <p class="muted sheet-help">Choose <strong>Entry</strong> when a volunteer arrives and <strong>Exit</strong> when they leave,
+       then type the Volunteer ID (for example <strong>VOL-7K3PQ2</strong>) and press Enter. The time is saved automatically
+       and the hours worked are calculated at exit.</p>
+
+    <form method="POST" action="{{ url_for('ngo_attendance_sheet', event_id=event['event_id']) }}" class="desk-form" autocomplete="off">
+        <div class="desk-mode">
+            <label class="desk-choice desk-in">
+                <input type="radio" name="action" value="check_in" {{ 'checked' if mode == 'in' }}>
+                <span>⬇ Entry (Check In)</span>
+            </label>
+            <label class="desk-choice desk-out">
+                <input type="radio" name="action" value="check_out" {{ 'checked' if mode == 'out' }}>
+                <span>⬆ Exit (Check Out)</span>
+            </label>
+        </div>
+        <div class="desk-input-row">
+            <input type="text" name="volunteer_code" id="volunteerCode" class="desk-input"
+                   placeholder="Volunteer ID e.g. VOL-7K3PQ2" maxlength="20" autofocus required>
+            <button type="submit" class="btn btn-primary">Submit</button>
+        </div>
+    </form>
+</div>
+{% else %}
+<p class="reminder">ℹ️ This event was on {{ event["event_date"]|pretty_date }}. Check-in and check-out are only possible on the event day.
+   You can still finish the event to mark volunteers who never arrived as Absent.</p>
+{% endif %}
+
+<div class="panel">
+    <div class="panel-title">
+        <h2>Volunteers</h2>
+        <span class="muted">Total hours given: <strong>{{ "%g"|format(summary["hours"]) }} hrs</strong></span>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr><th>Volunteer ID</th><th>Volunteer</th><th>Status</th><th>Entry</th><th>Exit</th><th>Hours</th></tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    <td><code class="vol-code">{{ row["volunteer_code"] }}</code></td>
+                    <td><strong>{{ row["full_name"] }}</strong><br><small class="muted">{{ row["email"] }}</small></td>
+                    <td>
+                        {% if row["state"] == "Inside" %}<span class="status status-inside">Inside</span>
+                        {% elif row["state"] == "Checked out" %}<span class="status status-present">Checked out</span>
+                        {% elif row["state"] == "Present" %}<span class="status status-present">Present</span>
+                        {% elif row["state"] == "Absent" %}<span class="status status-absent">Absent</span>
+                        {% else %}<span class="status status-pending">Not arrived</span>{% endif %}
+                    </td>
+                    <td>{{ row["check_in_time"]|pretty_time }}</td>
+                    <td>{{ row["check_out_time"]|pretty_time }}</td>
+                    <td>{% if row["state"] in ("Checked out", "Present") %}{{ "%g"|format(row["hours"]) }} hrs{% else %}-{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="action-row sheet-actions">
+        {% if is_event_day and summary["inside"] > 0 %}
+        <form method="POST" action="{{ url_for('ngo_attendance_sheet', event_id=event['event_id']) }}"
+              data-confirm="Check out all {{ summary['inside'] }} volunteer(s) who are still inside, using the current time?">
+            <input type="hidden" name="action" value="out_all">
+            <button type="submit" class="btn btn-outline">Check out everyone inside ({{ summary["inside"] }})</button>
+        </form>
+        {% endif %}
+        {% if summary["waiting"] > 0 or summary["inside"] > 0 %}
+        <form method="POST" action="{{ url_for('ngo_attendance_sheet', event_id=event['event_id']) }}"
+              data-confirm="Finish this event? Volunteers who never checked in ({{ summary['waiting'] }}) will be marked Absent.">
+            <input type="hidden" name="action" value="finish">
+            <button type="submit" class="btn btn-primary">Finish event &amp; mark no-shows Absent</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+{% else %}
+<div class="panel">
+    <p class="empty-note">This event has no approved volunteers.</p>
+</div>
+{% endif %}
+
+{% endblock %}

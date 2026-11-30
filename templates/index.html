@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "_macros.html" import event_card %}
+
+{% block title %}NGO Management System - Together We Can Make a Difference{% endblock %}
+
+{% block content %}
+
+<!-- ========== HERO SECTION ========== -->
+<section class="hero">
+    <div class="container hero-content">
+        <h1>Together We Can Make a Difference</h1>
+        <p>
+            NGO Management System connects caring volunteers with NGOs that need them.
+            Find an event, apply in one click, and track every hour of the good you do.
+        </p>
+        <div class="hero-buttons">
+            <a href="{{ url_for('register_volunteer') }}" class="btn btn-primary btn-large">Join as Volunteer</a>
+            <a href="{{ url_for('register_ngo') }}" class="btn btn-light btn-large">Register Your NGO</a>
+        </div>
+    </div>
+</section>
+
+<!-- ========== HOW IT WORKS ========== -->
+<section class="section">
+    <div class="container">
+        <h2 class="section-title">How It Works</h2>
+        <p class="section-subtitle">Four simple steps from sign-up to impact</p>
+        <div class="steps-grid">
+            <div class="step-card"><div class="step-number">1</div><h3>Register</h3><p>Create a free volunteer or NGO account.</p></div>
+            <div class="step-card"><div class="step-number">2</div><h3>Find Events</h3><p>Browse events and search by category or location.</p></div>
+            <div class="step-card"><div class="step-number">3</div><h3>Get Approved</h3><p>The NGO reviews and approves your application.</p></div>
+            <div class="step-card"><div class="step-number">4</div><h3>Make Impact</h3><p>Attend, get your attendance marked and watch your hours grow.</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- ========== FEATURED EVENTS (read from the database) ========== -->
+<section class="section section-grey">
+    <div class="container">
+        <h2 class="section-title">Featured Events</h2>
+        <p class="section-subtitle">Upcoming opportunities that need your help</p>
+
+        {% if featured_events %}
+        <div class="event-grid">
+            {% for event in featured_events %}
+                {{ event_card(event) }}
+            {% endfor %}
+        </div>
+        <div class="center-button">
+            <a href="{{ url_for('events') }}" class="btn btn-outline">View All Events</a>
+        </div>
+        {% else %}
+            <p class="empty-message">No upcoming events yet. Please check back soon!</p>
+        {% endif %}
+    </div>
+</section>
+
+<!-- ========== ABOUT SECTION ========== -->
+<section class="section" id="about">
+    <div class="container about-grid">
+        <div class="about-image"></div>
+        <div>
+            <h2 class="section-title left">About Us</h2>
+            <p>
+                Many NGOs struggle to find enough volunteers, and many students and citizens want to
+                help but do not know where to start. Our platform solves both problems.
+            </p>
+            <p>
+                NGOs can publish events, approve volunteers, mark attendance and record working hours.
+                Volunteers can discover events, apply, and keep a verified record of their contribution.
+            </p>
+            <ul class="tick-list">
+                <li>✔ Free for volunteers and NGOs</li>
+                <li>✔ Transparent application status</li>
+                <li>✔ Automatic volunteer hour tracking</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- ========== IMPACT STATISTICS (real numbers from the database) ========== -->
+<section class="stats-section">
+    <div class="container">
+        <h2 class="section-title white">Our Impact</h2>
+        <div class="stats-grid">
+            <div class="stat-box"><span class="stat-number counter" data-target="{{ stats.volunteers }}">{{ stats.volunteers }}</span><p>Volunteers</p></div>
+            <div class="stat-box"><span class="stat-number counter" data-target="{{ stats.ngos }}">{{ stats.ngos }}</span><p>NGOs</p></div>
+            <div class="stat-box"><span class="stat-number counter" data-target="{{ stats.events }}">{{ stats.events }}</span><p>Events</p></div>
+            <div class="stat-box"><span class="stat-number counter" data-target="{{ stats.hours }}">{{ stats.hours }}</span><p>Volunteer Hours</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- ========== CONTACT SECTION ========== -->
+<section class="section" id="contact">
+    <div class="container">
+        <h2 class="section-title">Contact Us</h2>
+        <p class="section-subtitle">Questions? We would love to hear from you.</p>
+        <div class="contact-grid">
+            <div class="contact-card"><div class="contact-icon">📧</div><h3>Email</h3><p>support@ngomanagement.in</p></div>
+            <div class="contact-card"><div class="contact-icon">📞</div><h3>Phone</h3><p>+91 98765 43210</p></div>
+            <div class="contact-card"><div class="contact-icon">📍</div><h3>Address</h3><p>CMR Institute of Technolgy, Bengaluru</p></div>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

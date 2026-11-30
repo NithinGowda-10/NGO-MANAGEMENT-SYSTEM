@@ -1,0 +1,1435 @@
+/* ============================================================
+   style.css - design for the whole website
+   Theme: green, white and light grey
+   ============================================================ */
+
+/* ---------- 1. Colours and basic settings ---------- */
+:root {
+    --green-dark: #1b5e20;
+    --green: #2e7d32;
+    --green-medium: #43a047;
+    --green-light: #e8f5e9;
+    --grey-light: #f4f6f5;
+    --grey-border: #dfe5e1;
+    --text-dark: #263238;
+    --text-grey: #607d8b;
+    --white: #ffffff;
+    --shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    --shadow-hover: 0 10px 28px rgba(0, 0, 0, 0.15);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    color: var(--text-dark);
+    background: var(--white);
+    line-height: 1.6;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+ul {
+    list-style: none;
+}
+
+.container {
+    width: 90%;
+    max-width: 1150px;
+    margin: 0 auto;
+}
+
+.center-text {
+    text-align: center;
+}
+
+.center-button {
+    text-align: center;
+    margin-top: 35px;
+}
+
+/* ---------- 2. Buttons ---------- */
+.btn {
+    display: inline-block;
+    padding: 11px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 1rem;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.btn-primary {
+    background: var(--green);
+    color: var(--white);
+}
+
+.btn-primary:hover {
+    background: var(--green-dark);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+}
+
+.btn-outline {
+    border-color: var(--green);
+    color: var(--green);
+    background: transparent;
+}
+
+.btn-outline:hover {
+    background: var(--green);
+    color: var(--white);
+}
+
+.btn-light {
+    background: var(--white);
+    color: var(--green-dark);
+}
+
+.btn-light:hover {
+    background: var(--green-light);
+    transform: translateY(-2px);
+}
+
+.btn-small {
+    padding: 8px 18px;
+    font-size: 0.95rem;
+}
+
+.btn-large {
+    padding: 14px 32px;
+    font-size: 1.1rem;
+}
+
+.btn-block {
+    display: block;
+    text-align: center;
+    width: 100%;
+}
+
+/* ---------- 3. Navigation bar ---------- */
+.navbar {
+    background: var(--white);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.nav-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 0;
+}
+
+.brand {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--green);
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+}
+
+.nav-links > a {
+    font-weight: 500;
+    padding: 4px 0;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+}
+
+.nav-links > a:hover,
+.nav-links > a.active {
+    color: var(--green);
+    border-bottom-color: var(--green);
+}
+
+.nav-toggle {
+    display: none;
+    background: none;
+    border: none;
+    font-size: 1.8rem;
+    color: var(--green);
+    cursor: pointer;
+}
+
+/* Register dropdown */
+.dropdown {
+    position: relative;
+}
+
+.dropdown-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 100%;
+    min-width: 170px;
+    background: var(--white);
+    border-radius: 10px;
+    box-shadow: var(--shadow-hover);
+    overflow: hidden;
+    padding-top: 6px;
+}
+
+.dropdown:hover .dropdown-menu,
+.dropdown:focus-within .dropdown-menu {
+    display: block;
+}
+
+.dropdown-menu a {
+    display: block;
+    padding: 12px 18px;
+    transition: background 0.2s;
+}
+
+.dropdown-menu a:hover {
+    background: var(--green-light);
+    color: var(--green-dark);
+}
+
+/* ---------- 4. Flash messages ---------- */
+.flash-container {
+    margin-top: 18px;
+}
+
+.flash {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 18px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    font-weight: 500;
+}
+
+.flash-success { background: #e8f5e9; color: #1b5e20; border-left: 5px solid #2e7d32; }
+.flash-error   { background: #fdecea; color: #b71c1c; border-left: 5px solid #d32f2f; }
+.flash-info    { background: #e3f2fd; color: #0d47a1; border-left: 5px solid #1976d2; }
+
+.flash-close {
+    background: none;
+    border: none;
+    font-size: 1.4rem;
+    cursor: pointer;
+    color: inherit;
+}
+
+/* ---------- 5. Hero section ---------- */
+/* If static/images/hero.jpg exists it is shown; if not, the green gradient is shown. */
+.hero {
+    min-height: 82vh;
+    display: flex;
+    align-items: center;
+    color: var(--white);
+    background:
+        linear-gradient(rgba(10, 50, 20, 0.65), rgba(10, 50, 20, 0.65)),
+        url("../images/hero.jpg") center / cover no-repeat,
+        linear-gradient(135deg, #1b5e20, #43a047);
+}
+
+.hero-content {
+    max-width: 780px;
+    margin-left: 5%;
+}
+
+.hero h1 {
+    font-size: 3.2rem;
+    line-height: 1.2;
+    margin-bottom: 18px;
+}
+
+.hero p {
+    font-size: 1.2rem;
+    margin-bottom: 30px;
+    opacity: 0.95;
+}
+
+.hero-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+/* ---------- 6. General sections ---------- */
+.section {
+    padding: 75px 0;
+}
+
+.section-grey {
+    background: var(--grey-light);
+}
+
+.section-title {
+    text-align: center;
+    font-size: 2.1rem;
+    color: var(--green-dark);
+    margin-bottom: 8px;
+}
+
+.section-title.left { text-align: left; margin-bottom: 18px; }
+.section-title.white { color: var(--white); margin-bottom: 35px; }
+
+.section-subtitle {
+    text-align: center;
+    color: var(--text-grey);
+    margin-bottom: 40px;
+    font-size: 1.05rem;
+}
+
+.empty-message {
+    text-align: center;
+    color: var(--text-grey);
+    padding: 30px;
+    font-size: 1.1rem;
+}
+
+.page-banner {
+    background: linear-gradient(135deg, var(--green-dark), var(--green-medium));
+    color: var(--white);
+    text-align: center;
+    padding: 55px 0;
+}
+
+.page-banner h1 { font-size: 2.4rem; }
+
+/* ---------- 7. How it works ---------- */
+.steps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 24px;
+}
+
+.step-card {
+    background: var(--white);
+    border: 1px solid var(--grey-border);
+    border-radius: 16px;
+    padding: 28px 22px;
+    text-align: center;
+    transition: all 0.3s ease;
+}
+
+.step-card:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--green-medium);
+}
+
+.step-number {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background: var(--green-light);
+    color: var(--green);
+    font-size: 1.5rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.step-card h3 { margin-bottom: 6px; color: var(--green-dark); }
+.step-card p  { color: var(--text-grey); }
+
+/* ---------- 8. Event cards ---------- */
+.event-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 26px;
+}
+
+.event-card {
+    background: var(--white);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+.event-card:hover {
+    transform: translateY(-8px);
+    box-shadow: var(--shadow-hover);
+}
+
+.event-banner {
+    height: 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3.2rem;
+    background: linear-gradient(135deg, #81c784, #2e7d32);
+}
+
+.event-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.event-body h3 { margin: 10px 0 2px; color: var(--green-dark); }
+.event-ngo { color: var(--text-grey); font-size: 0.9rem; margin-bottom: 10px; }
+.event-desc { margin-bottom: 12px; font-size: 0.95rem; }
+
+.event-info {
+    margin-bottom: 18px;
+    font-size: 0.92rem;
+    flex: 1;
+}
+
+.event-info li { padding: 2px 0; }
+
+.badge {
+    display: inline-block;
+    background: var(--green-light);
+    color: var(--green-dark);
+    padding: 3px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    align-self: flex-start;
+}
+
+/* ---------- 9. About section ---------- */
+.about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 45px;
+    align-items: center;
+}
+
+.about-grid p { margin-bottom: 14px; }
+
+/* If static/images/about.jpg exists it is shown; otherwise a green gradient. */
+.about-image {
+    min-height: 340px;
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    background:
+        url("../images/about.jpg") center / cover no-repeat,
+        linear-gradient(135deg, #a5d6a7, #2e7d32);
+}
+
+.tick-list li {
+    padding: 4px 0;
+    color: var(--green-dark);
+    font-weight: 500;
+}
+
+/* ---------- 10. Impact statistics ---------- */
+.stats-section {
+    background: linear-gradient(135deg, var(--green-dark), var(--green));
+    padding: 65px 0;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 24px;
+}
+
+.stat-box {
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 16px;
+    padding: 28px 10px;
+    text-align: center;
+    color: var(--white);
+    transition: transform 0.3s;
+}
+
+.stat-box:hover { transform: translateY(-5px); }
+.stat-number { font-size: 2.8rem; font-weight: 700; display: block; }
+
+/* ---------- 11. Contact ---------- */
+.contact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 24px;
+}
+
+.contact-card {
+    background: var(--grey-light);
+    border-radius: 16px;
+    padding: 28px;
+    text-align: center;
+    transition: all 0.3s;
+}
+
+.contact-card:hover { background: var(--green-light); transform: translateY(-5px); }
+.contact-icon { font-size: 2.2rem; }
+.contact-card h3 { color: var(--green-dark); margin: 6px 0; }
+
+/* ---------- 12. Footer ---------- */
+.footer {
+    background: #12381a;
+    color: #cfe3d2;
+    padding-top: 50px;
+}
+
+.footer-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1.5fr;
+    gap: 35px;
+    padding-bottom: 35px;
+}
+
+.footer h3, .footer h4 { color: var(--white); margin-bottom: 12px; }
+.footer a { display: block; padding: 3px 0; transition: color 0.2s; }
+.footer a:hover { color: #a5d6a7; }
+
+.footer-bottom {
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    text-align: center;
+    padding: 18px 10px;
+    font-size: 0.9rem;
+}
+
+/* ---------- 13. Responsive design (phones and tablets) ---------- */
+@media (max-width: 800px) {
+    .nav-toggle { display: block; }
+
+    .nav-links {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: var(--white);
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 20px 5%;
+        box-shadow: 0 8px 14px rgba(0, 0, 0, 0.1);
+    }
+
+    .nav-links.open { display: flex; }
+
+    .dropdown-menu {
+        display: block;
+        position: static;
+        box-shadow: none;
+        padding-top: 4px;
+    }
+
+    .hero h1 { font-size: 2.2rem; }
+    .hero-content { margin-left: 0; }
+    .about-grid { grid-template-columns: 1fr; }
+    .footer-grid { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   STEP 5 ADDITIONS: login and registration forms
+   ============================================================ */
+
+.auth-section {
+    padding: 60px 0;
+    background: linear-gradient(135deg, var(--green-light), var(--grey-light));
+    min-height: 80vh;
+}
+
+.auth-card {
+    background: var(--white);
+    max-width: 460px;
+    margin: 0 auto;
+    padding: 36px 34px;
+    border-radius: 18px;
+    box-shadow: var(--shadow-hover);
+}
+
+.auth-card.wide { max-width: 720px; }
+
+.auth-card h1 {
+    text-align: center;
+    color: var(--green-dark);
+    margin-bottom: 4px;
+}
+
+.auth-subtitle {
+    text-align: center;
+    color: var(--text-grey);
+    margin-bottom: 26px;
+}
+
+.form-group { margin-bottom: 18px; flex: 1; }
+
+.form-row {
+    display: flex;
+    gap: 18px;
+}
+
+.form-group label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 6px;
+    font-size: 0.95rem;
+}
+
+.form-group input[type="text"],
+.form-group input[type="email"],
+.form-group input[type="password"],
+.form-group input[type="number"],
+.form-group input[type="date"],
+.form-group select,
+.form-group textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1.5px solid var(--grey-border);
+    border-radius: 8px;
+    font-size: 1rem;
+    font-family: inherit;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    outline: none;
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.15);
+}
+
+.password-wrapper { position: relative; }
+.password-wrapper input { padding-right: 70px !important; }
+
+.toggle-password {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--green);
+    font-weight: 600;
+    cursor: pointer;
+    padding: 6px;
+}
+
+/* Role selection (Volunteer / NGO Admin) */
+.role-options { display: flex; gap: 12px; }
+.role-option { flex: 1; cursor: pointer; margin-bottom: 0 !important; }
+.role-option input { display: none; }
+
+.role-option span {
+    display: block;
+    text-align: center;
+    padding: 12px;
+    border: 2px solid var(--grey-border);
+    border-radius: 10px;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+
+.role-option:hover span { border-color: var(--green-medium); }
+
+.role-option input:checked + span {
+    border-color: var(--green);
+    background: var(--green-light);
+    color: var(--green-dark);
+}
+
+.auth-links {
+    text-align: center;
+    margin-top: 22px;
+    font-size: 0.95rem;
+    color: var(--text-grey);
+    line-height: 1.9;
+}
+
+.auth-links a { color: var(--green); font-weight: 600; }
+.auth-links a:hover { text-decoration: underline; }
+
+.demo-box {
+    margin-top: 22px;
+    padding: 12px 14px;
+    background: var(--grey-light);
+    border-left: 4px solid var(--green-medium);
+    border-radius: 6px;
+    font-size: 0.85rem;
+    color: var(--text-grey);
+}
+
+/* Navbar items for logged-in users */
+.nav-user { color: var(--green-dark); font-weight: 600; }
+
+@media (max-width: 800px) {
+    .form-row { flex-direction: column; gap: 0; }
+    .auth-card { padding: 28px 20px; }
+}
+
+/* ============================================================
+   14. LOGIN AND REGISTRATION FORMS (added in Step 5)
+   ============================================================ */
+.auth-section {
+    min-height: 80vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 50px 15px;
+    background: linear-gradient(135deg, var(--green-light), var(--grey-light));
+}
+
+.auth-card {
+    background: var(--white);
+    width: 100%;
+    max-width: 440px;
+    padding: 38px 34px;
+    border-radius: 20px;
+    box-shadow: var(--shadow-hover);
+}
+
+.auth-card-wide { max-width: 680px; }
+
+.auth-card h1 {
+    color: var(--green-dark);
+    text-align: center;
+    font-size: 1.8rem;
+}
+
+.auth-subtitle {
+    text-align: center;
+    color: var(--text-grey);
+    margin-bottom: 26px;
+}
+
+.form-group { margin-bottom: 16px; flex: 1; }
+
+.form-row { display: flex; gap: 16px; }
+
+.form-group label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 6px;
+    font-size: 0.93rem;
+}
+
+.form-group input[type="text"],
+.form-group input[type="email"],
+.form-group input[type="password"],
+.form-group input[type="date"],
+.form-group input[type="number"],
+.form-group select,
+.form-group textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1.5px solid var(--grey-border);
+    border-radius: 8px;
+    font-size: 1rem;
+    font-family: inherit;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    outline: none;
+    border-color: var(--green-medium);
+    box-shadow: 0 0 0 3px rgba(67, 160, 71, 0.2);
+}
+
+.form-error {
+    color: #b71c1c;
+    font-weight: 500;
+    margin-bottom: 10px;
+    min-height: 4px;
+}
+
+/* Volunteer / NGO Admin choice boxes */
+.role-options { display: flex; gap: 12px; }
+.role-box { flex: 1; cursor: pointer; }
+.role-box input { display: none; }
+
+.role-box span {
+    display: block;
+    text-align: center;
+    padding: 12px 8px;
+    border: 2px solid var(--grey-border);
+    border-radius: 10px;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+
+.role-box:hover span { border-color: var(--green-medium); }
+
+.role-box input:checked + span {
+    background: var(--green-light);
+    border-color: var(--green);
+    color: var(--green-dark);
+}
+
+.auth-switch {
+    text-align: center;
+    margin-top: 22px;
+    font-size: 0.95rem;
+    color: var(--text-grey);
+}
+
+.auth-switch a { color: var(--green); font-weight: 600; }
+.auth-switch a:hover { text-decoration: underline; }
+
+.demo-box {
+    margin-top: 22px;
+    background: var(--green-light);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 0.88rem;
+    color: var(--green-dark);
+}
+
+@media (max-width: 600px) {
+    .form-row { flex-direction: column; gap: 0; }
+    .auth-card { padding: 28px 20px; }
+}
+
+/* Logged-in user's name in the navigation bar */
+.nav-user {
+    font-weight: 600;
+    color: var(--green-dark);
+}
+
+/* ============================================================
+   15. DASHBOARD LAYOUT: SIDEBAR, STAT CARDS, TABLES (added in Step 6)
+   ============================================================ */
+
+/* ---- Page frame: sidebar on the left, content on the right ---- */
+.dash-layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    min-height: 80vh;
+    background: var(--grey-light);
+}
+
+.sidebar {
+    background: var(--white);
+    border-right: 1px solid var(--grey-border);
+    padding: 26px 16px;
+}
+
+.sidebar-profile {
+    text-align: center;
+    padding-bottom: 20px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--grey-border);
+}
+
+.sidebar-profile strong { display: block; color: var(--green-dark); }
+.sidebar-profile small  { color: var(--text-grey); }
+
+.avatar {
+    width: 66px;
+    height: 66px;
+    margin: 0 auto 10px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--green-medium), var(--green-dark));
+    color: var(--white);
+    font-size: 1.9rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sidebar-nav a {
+    display: block;
+    padding: 12px 16px;
+    margin-bottom: 4px;
+    border-radius: 10px;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+
+.sidebar-nav a:hover { background: var(--green-light); color: var(--green-dark); }
+
+.sidebar-nav a.active {
+    background: var(--green);
+    color: var(--white);
+}
+
+.sidebar-nav a.sidebar-logout { color: #c62828; margin-top: 12px; }
+.sidebar-nav a.sidebar-logout:hover { background: #fdecea; }
+
+.dash-main {
+    padding: 32px 36px;
+    min-width: 0;            /* lets wide tables scroll instead of stretching the page */
+}
+
+.dash-header { margin-bottom: 24px; }
+.dash-header h1 { color: var(--green-dark); font-size: 1.8rem; }
+.dash-header p { color: var(--text-grey); }
+
+/* ---- Statistic cards ---- */
+.stat-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 18px;
+    margin-bottom: 26px;
+}
+
+.stat-cards-3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+
+.stat-card {
+    background: var(--white);
+    border-radius: 16px;
+    padding: 22px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: var(--shadow);
+    border-left: 5px solid var(--green-medium);
+    transition: all 0.25s;
+}
+
+.stat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+.stat-icon { font-size: 2rem; }
+.stat-value { display: block; font-size: 1.9rem; font-weight: 700; color: var(--green-dark); line-height: 1.1; }
+.stat-label { color: var(--text-grey); font-size: 0.9rem; }
+
+/* ---- White panels ---- */
+.panel-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 22px;
+    align-items: start;
+}
+
+.panel {
+    background: var(--white);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: var(--shadow);
+}
+
+.panel-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.panel-title h2 { font-size: 1.2rem; color: var(--green-dark); }
+.panel-title a { color: var(--green); font-weight: 600; font-size: 0.92rem; }
+.panel-title a:hover { text-decoration: underline; }
+
+.empty-note { color: var(--text-grey); padding: 16px 4px; }
+.empty-note a { color: var(--green); font-weight: 600; }
+.muted { color: var(--text-grey); font-size: 0.9rem; }
+
+/* ---- Tables ---- */
+.table-wrap { overflow-x: auto; }
+
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+
+.data-table th {
+    text-align: left;
+    background: var(--green-light);
+    color: var(--green-dark);
+    padding: 11px 12px;
+    white-space: nowrap;
+}
+
+.data-table td { padding: 12px; border-bottom: 1px solid var(--grey-border); vertical-align: middle; }
+.data-table tbody tr:hover { background: #f8fbf8; }
+.data-table tfoot td { background: var(--grey-light); padding: 12px; }
+.data-table a:hover { color: var(--green); }
+
+/* ---- Status badges ---- */
+.status {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.status-pending  { background: #fff3cd; color: #8a6d00; }
+.status-approved { background: #d4edda; color: #1b5e20; }
+.status-rejected { background: #f8d7da; color: #a71d2a; }
+.status-present  { background: #d4edda; color: #1b5e20; }
+.status-absent   { background: #f8d7da; color: #a71d2a; }
+
+/* ---- More button styles ---- */
+.btn-danger { background: #c62828; color: var(--white); }
+.btn-danger:hover { background: #8e0000; }
+
+/* ---- Upcoming events list ---- */
+.upcoming-list li {
+    display: flex;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--grey-border);
+}
+
+.upcoming-list li:last-child { border-bottom: none; }
+.upcoming-list p { font-size: 0.9rem; margin: 0; }
+
+.date-box {
+    min-width: 58px;
+    height: 58px;
+    border-radius: 12px;
+    background: var(--green-light);
+    color: var(--green-dark);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.date-box span { font-size: 1.3rem; }
+.date-box small { font-size: 0.75rem; text-transform: uppercase; }
+
+/* ---- Search / filter bar ---- */
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    background: var(--white);
+    padding: 16px;
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+}
+
+.filter-bar input[type="text"] {
+    flex: 1;
+    min-width: 200px;
+    padding: 11px 14px;
+    border: 1.5px solid var(--grey-border);
+    border-radius: 8px;
+    font-size: 1rem;
+}
+
+.filter-bar select {
+    padding: 11px 14px;
+    border: 1.5px solid var(--grey-border);
+    border-radius: 8px;
+    font-size: 1rem;
+    background: var(--white);
+}
+
+.filter-bar input:focus, .filter-bar select:focus {
+    outline: none;
+    border-color: var(--green-medium);
+}
+
+.result-count { color: var(--text-grey); margin-bottom: 18px; }
+
+.event-grid-dash { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
+
+.card-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+/* ---- Tabs (All / Pending / Approved / Rejected) ---- */
+.tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+
+.tabs a {
+    padding: 8px 18px;
+    border-radius: 25px;
+    background: var(--white);
+    border: 1.5px solid var(--grey-border);
+    font-weight: 600;
+    font-size: 0.92rem;
+    transition: all 0.2s;
+}
+
+.tabs a:hover { border-color: var(--green-medium); }
+.tabs a.active { background: var(--green); border-color: var(--green); color: var(--white); }
+
+/* ---- Event detail page ---- */
+.back-link { display: inline-block; margin-bottom: 14px; color: var(--green); font-weight: 600; }
+.back-link:hover { text-decoration: underline; }
+
+.detail-panel { max-width: 860px; }
+.detail-panel h1 { color: var(--green-dark); margin: 10px 0 4px; }
+.detail-panel h3 { margin: 22px 0 6px; color: var(--green-dark); }
+.detail-text { line-height: 1.7; }
+
+.detail-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+    margin: 20px 0 4px;
+}
+
+.detail-facts div { background: var(--grey-light); padding: 14px 16px; border-radius: 12px; }
+.detail-facts span { display: block; color: var(--text-grey); font-size: 0.85rem; }
+
+.detail-action { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--grey-border); }
+
+.profile-panel { max-width: 760px; }
+
+/* ---- Dashboard on tablets and phones ---- */
+@media (max-width: 900px) {
+    .dash-layout { grid-template-columns: minmax(0, 1fr); }   /* minmax(0, ...) stops wide content from stretching the page */
+
+    .sidebar { border-right: none; border-bottom: 1px solid var(--grey-border); padding: 16px; }
+    .sidebar-profile { display: none; }
+
+    .sidebar-nav { display: flex; gap: 8px; overflow-x: auto; }
+    .sidebar-nav a { white-space: nowrap; margin-bottom: 0; }
+    .sidebar-nav a.sidebar-logout { margin-top: 0; }
+
+    .dash-main { padding: 22px 16px; }
+    .panel-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Keep the sidebar from stretching the grid, and style the navbar Logout button */
+.sidebar { min-width: 0; }
+
+.nav-links > a.btn {
+    padding: 8px 18px;
+    border: 2px solid var(--green);
+}
+
+/* ============================================================
+   16. NGO DASHBOARD EXTRAS: ACTIVITY LIST, PROGRESS BARS (added in Step 7)
+   ============================================================ */
+
+.stat-card-warn { border-left-color: #f9a825; }
+
+.panel-gap { margin-bottom: 22px; }
+
+/* ---- Recent activity ---- */
+.activity-list li {
+    display: flex;
+    gap: 14px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--grey-border);
+}
+
+.activity-list li:last-child { border-bottom: none; }
+.activity-list p { margin: 0 0 2px; }
+.activity-list small { color: var(--text-grey); }
+
+.activity-icon {
+    min-width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--green-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+}
+
+/* ---- Attendance statistics ---- */
+.mini-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.mini-stats div {
+    background: var(--grey-light);
+    border-radius: 12px;
+    padding: 12px 6px;
+    text-align: center;
+}
+
+.mini-stats strong { display: block; font-size: 1.5rem; color: var(--green-dark); }
+.mini-stats span { color: var(--text-grey); font-size: 0.82rem; }
+
+.rate-label { margin-bottom: 6px; font-size: 0.95rem; }
+
+.reminder {
+    margin-top: 14px;
+    background: #fff8e1;
+    color: #8a6d00;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+/* ---- Progress bars ---- */
+.progress {
+    height: 10px;
+    background: var(--grey-border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 6px 0;
+}
+
+.progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green-medium), var(--green));
+    border-radius: 10px;
+    transition: width 0.5s;
+}
+
+/* ---- Upcoming events with progress ---- */
+.event-progress-list li {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--grey-border);
+}
+
+.event-progress-list li:last-child { border-bottom: none; }
+.event-progress-list p { margin: 0; }
+
+.event-progress-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.event-progress-head small { color: var(--text-grey); white-space: nowrap; }
+
+/* ============================================================
+   17. EVENT MANAGEMENT (added in Step 8)
+   ============================================================ */
+
+/* Page heading with a button on the right */
+.dash-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+/* Edit / Delete / View buttons side by side */
+.action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.form-panel { max-width: 820px; }
+.hint { display: block; margin-top: 4px; color: var(--text-grey); font-size: 0.82rem; }
+
+.pending-note { color: #8a6d00; font-weight: 600; }
+
+.status-completed { background: #e0e0e0; color: #555; }
+
+.detail-wide { max-width: none; margin-bottom: 22px; }
+
+.detail-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.stat-cards-4 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+
+/* ============================================================
+   18. APPLICATION APPROVAL (added in Step 9)
+   ============================================================ */
+
+/* Red number next to "Applications" in the NGO sidebar */
+.nav-badge {
+    display: inline-block;
+    margin-left: 8px;
+    min-width: 22px;
+    padding: 0 7px;
+    background: #e53935;
+    color: var(--white);
+    border-radius: 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.6;
+    text-align: center;
+}
+
+/* Dashboard statistic cards that act as links */
+.stat-link { display: block; color: inherit; }
+.stat-link .stat-card { height: 100%; cursor: pointer; }
+
+/* The "(2 pending)" link in the events table */
+a.pending-note:hover { text-decoration: underline; }
+
+/* Approve / Reject buttons stay in one row inside table cells */
+.data-table .action-row { flex-wrap: nowrap; }
+
+/* ============================================================
+   19. ATTENDANCE SHEET (added in Step 10)
+   ============================================================ */
+
+.status-partly { background: #e3f2fd; color: #0d47a1; }
+
+a.reminder-link { display: block; margin-top: 14px; }
+a.reminder-link:hover { background: #fff3cd; }
+.dash-main > .reminder { margin: 0 0 18px; }
+
+.sheet-help { margin-bottom: 14px; }
+.sheet-actions { margin-top: 20px; }
+
+/* Present / Absent choice buttons */
+.att-options { display: flex; gap: 8px; }
+.att-choice { cursor: pointer; }
+.att-choice input { display: none; }
+
+.att-choice span {
+    display: inline-block;
+    padding: 7px 14px;
+    border: 2px solid var(--grey-border);
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.att-choice:hover span { border-color: var(--green-medium); }
+.att-present input:checked + span { background: #d4edda; border-color: #2e7d32; color: #1b5e20; }
+.att-absent input:checked + span { background: #f8d7da; border-color: #c62828; color: #a71d2a; }
+
+.hours-input {
+    width: 100px;
+    padding: 8px 10px;
+    border: 1.5px solid var(--grey-border);
+    border-radius: 8px;
+    font-size: 1rem;
+}
+
+.hours-input:focus { outline: none; border-color: var(--green-medium); }
+.hours-input:disabled { background: var(--grey-light); cursor: not-allowed; }
+
+/* ============================================================
+   20. DONOR MODULE (donor dashboard, NGO cards, donate form)
+   ============================================================ */
+.ngo-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 20px;
+}
+
+.ngo-card { display: flex; flex-direction: column; gap: 12px; transition: transform 0.2s, box-shadow 0.2s; }
+.ngo-card:hover { transform: translateY(-4px); }
+.ngo-card .btn { margin-top: auto; }
+.ngo-card-head { display: flex; align-items: center; gap: 14px; }
+.ngo-card-head h3 { margin: 0; }
+.ngo-card-head .avatar { flex-shrink: 0; margin: 0; }
+
+.amount-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+
+.amount-chip {
+    padding: 8px 16px;
+    border: 2px solid var(--grey-border);
+    border-radius: 999px;
+    background: var(--white);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.amount-chip:hover { border-color: var(--green); background: var(--green-light); color: var(--green-dark); }
+
+/* ============================================================
+   21. EMAIL VERIFICATION / FORGOT PASSWORD
+   ============================================================ */
+.code-input {
+    text-align: center;
+    font-size: 1.6rem;
+    letter-spacing: 0.5em;
+    font-weight: 700;
+}
+
+.forgot-link { text-align: right; margin-top: 6px; font-size: 0.9rem; }
+
+.resend-form { margin-top: 6px; }
+
+.link-button {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--green-dark);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+
+/* ---------- Volunteer ID system: ID card, entry/exit desk ---------- */
+.status-inside { background: #e3f2fd; color: #0d47a1; }
+
+.vol-code {
+    font-family: Consolas, "Courier New", monospace;
+    font-weight: 700;
+    letter-spacing: 1px;
+    background: var(--green-light);
+    color: var(--green-dark);
+    padding: 2px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.id-card {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    flex-wrap: wrap;
+    background: linear-gradient(135deg, var(--green-dark), var(--green-medium));
+    color: var(--white);
+    border-radius: 14px;
+    padding: 18px 24px;
+    margin-bottom: 22px;
+    box-shadow: var(--shadow);
+}
+.id-card-label { display: block; font-size: 0.85rem; opacity: 0.85; }
+.id-card-code {
+    display: block;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: 3px;
+}
+.id-card p { flex: 1; min-width: 220px; margin: 0; opacity: 0.95; }
+
+.desk-stats { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.desk-panel { border: 2px solid var(--green-light); }
+.desk-mode { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.desk-choice { cursor: pointer; flex: 1; min-width: 190px; }
+.desk-choice input { display: none; }
+.desk-choice span {
+    display: block;
+    text-align: center;
+    padding: 12px 16px;
+    border: 2px solid var(--grey-border);
+    border-radius: 10px;
+    font-weight: 700;
+    background: var(--white);
+    transition: all 0.15s;
+}
+.desk-choice:hover span { border-color: var(--green-medium); }
+.desk-in  input:checked + span { background: #d4edda; border-color: #2e7d32; color: #1b5e20; }
+.desk-out input:checked + span { background: #fff3cd; border-color: #e0a800; color: #8a6d00; }
+.desk-input-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.desk-input {
+    flex: 1;
+    min-width: 220px;
+    padding: 14px 16px;
+    font-size: 1.25rem;
+    font-family: Consolas, "Courier New", monospace;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border: 2px solid var(--grey-border);
+    border-radius: 10px;
+}
+.desk-input:focus { outline: none; border-color: var(--green-medium); }

@@ -1,0 +1,54 @@
+{% extends "ngo/layout.html" %}
+
+{% block title %}NGO Profile - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header">
+    <h1>NGO Profile 🏢</h1>
+    <p>This information is shown to volunteers on your event pages.</p>
+</div>
+
+<div class="panel profile-panel">
+    <form method="POST" action="{{ url_for('ngo_profile') }}">
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="ngo_name">NGO Name *</label>
+                <input type="text" id="ngo_name" name="ngo_name" value="{{ ngo['ngo_name'] }}" required>
+            </div>
+            <div class="form-group">
+                <label for="admin_name">Admin Name *</label>
+                <input type="text" id="admin_name" name="admin_name" value="{{ ngo['admin_name'] }}" required>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="email">Email (cannot be changed)</label>
+                <input type="email" id="email" value="{{ ngo['email'] }}" disabled>
+            </div>
+            <div class="form-group">
+                <label for="phone">Phone (10 digits)</label>
+                <input type="text" id="phone" name="phone" value="{{ ngo['phone'] or '' }}" maxlength="10">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="city">City</label>
+            <input type="text" id="city" name="city" value="{{ ngo['city'] or '' }}">
+        </div>
+
+        <div class="form-group">
+            <label for="description">About your NGO</label>
+            <textarea id="description" name="description" rows="4"
+                      placeholder="What does your NGO do?">{{ ngo['description'] or '' }}</textarea>
+        </div>
+
+        <p class="muted">Registered since {{ ngo["created_at"][:10]|pretty_date }}</p>
+        <br>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+    </form>
+</div>
+
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - NGO Management System{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container center-text">
+        <h1>Welcome, {{ session["user_name"] }}! </h1>
+        <p class="section-subtitle">
+            You are logged in as
+            <strong>{{ "Volunteer" if session["role"] == "volunteer" else "NGO Admin" }}</strong>.
+        </p>
+        <p>The full dashboard will be built in the next step.</p>
+        <br>
+        <a href="{{ url_for('logout') }}" class="btn btn-primary">Logout</a>
+    </div>
+</section>
+{% endblock %}

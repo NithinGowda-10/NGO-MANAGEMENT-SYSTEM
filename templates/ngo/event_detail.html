@@ -1,0 +1,95 @@
+{% extends "ngo/layout.html" %}
+{% from "ngo/_review_macros.html" import review_actions %}
+
+{% block title %}{{ event["title"] }} - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<a href="{{ url_for('ngo_events') }}" class="back-link">← Back to my events</a>
+
+<div class="panel detail-panel detail-wide">
+    <div class="detail-top">
+        <div>
+            <span class="badge">{{ event["category"] or "General" }}</span>
+            {% if is_past %}<span class="status status-completed">Past event</span>
+            {% else %}<span class="status status-approved">Upcoming</span>{% endif %}
+            <h1>{{ event["title"] }}</h1>
+        </div>
+        <div class="action-row">
+            {% if can_mark_attendance %}
+                <a href="{{ url_for('ngo_attendance_sheet', event_id=event['event_id']) }}" class="btn btn-outline btn-small">🕒 Entry / Exit Desk</a>
+            {% endif %}
+            <a href="{{ url_for('ngo_event_edit', event_id=event['event_id']) }}" class="btn btn-primary btn-small">Edit</a>
+            <form method="POST" action="{{ url_for('ngo_event_delete', event_id=event['event_id']) }}"
+                  data-confirm="Delete '{{ event['title'] }}'?{% if summary['total'] > 0 %} This will also remove its {{ summary['total'] }} application(s) and any attendance records.{% endif %} This cannot be undone.">
+                <button type="submit" class="btn btn-danger btn-small">Delete</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="detail-facts">
+        <div><span>📅 Date</span><strong>{{ event["event_date"]|pretty_date }}</strong></div>
+        <div><span>📍 Location</span><strong>{{ event["location"] }}</strong></div>
+        <div><span>⏱️ Duration</span><strong>{{ "%g"|format(event["duration_hours"]) }} hours</strong></div>
+        <div><span>👥 Volunteers</span><strong>{{ summary["Approved"] }} approved / {{ event["volunteers_required"] }} needed</strong></div>
+    </div>
+
+    <h3>Description</h3>
+    <p class="detail-text">{{ event["description"] }}</p>
+</div>
+
+<!-- ========== PARTICIPATION SUMMARY ========== -->
+<div class="stat-cards stat-cards-4">
+    <div class="stat-card"><div class="stat-icon">📝</div><div><span class="stat-value">{{ summary["total"] }}</span><span class="stat-label">Applications</span></div></div>
+    <div class="stat-card stat-card-warn"><div class="stat-icon">⏳</div><div><span class="stat-value">{{ summary["Pending"] }}</span><span class="stat-label">Pending</span></div></div>
+    <div class="stat-card"><div class="stat-icon">✅</div><div><span class="stat-value">{{ summary["Approved"] }}</span><span class="stat-label">Approved</span></div></div>
+    <div class="stat-card"><div class="stat-icon">🕒</div><div><span class="stat-value">{{ "%g"|format(summary["hours"]) }}</span><span class="stat-label">Hours Worked ({{ summary["present"] }} present)</span></div></div>
+</div>
+
+<!-- ========== EVERYONE WHO APPLIED ========== -->
+<div class="panel">
+    <div class="panel-title"><h2>Volunteer Participation</h2></div>
+
+    {% if applicants %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr><th>Volunteer</th><th>Email</th><th>Phone</th><th>Applied On</th><th>Status</th><th>Attendance</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for person in applicants %}
+                <tr>
+                    <td><strong>{{ person["full_name"] }}</strong><br><code class="vol-code">{{ person["volunteer_code"] }}</code>{% if person["city"] %} <small class="muted">&middot; {{ person["city"] }}</small>{% endif %}</td>
+                    <td>{{ person["email"] }}</td>
+                    <td>{{ person["phone"] or "-" }}</td>
+                    <td>{{ person["applied_on"][:10]|pretty_date }}</td>
+                    <td><span class="status status-{{ person['status']|lower }}">{{ person["status"] }}</span></td>
+                    <td>
+                        {% if person["attendance_status"] %}
+                            {% if person["attendance_status"] == "Present" and person["check_in_time"] and not person["check_out_time"] %}
+                                <span class="status status-inside">Inside</span>
+                                <small class="muted">in {{ person["check_in_time"]|pretty_time }}</small>
+                            {% else %}
+                                <span class="status status-{{ person['attendance_status']|lower }}">{{ person["attendance_status"] }}</span>
+                                {% if person["attendance_status"] == "Present" %}<small>({{ "%g"|format(person["hours_worked"]) }} hrs)</small>{% endif %}
+                                {% if person["check_in_time"] %}<br><small class="muted">{{ person["check_in_time"]|pretty_time }} – {{ person["check_out_time"]|pretty_time }}</small>{% endif %}
+                            {% endif %}
+                        {% else %}
+                            <span class="muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {{ review_actions(person["application_id"], person["status"], person["attendance_status"],
+                                          person["full_name"], "event", event["event_id"]) }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="empty-note">No volunteer has applied for this event yet.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

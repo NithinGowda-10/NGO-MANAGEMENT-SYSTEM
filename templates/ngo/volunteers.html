@@ -1,0 +1,57 @@
+{% extends "ngo/layout.html" %}
+
+{% block title %}Registered Volunteers - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header">
+    <h1>Registered Volunteers 👥</h1>
+    <p>Volunteers you have approved for at least one of your events.</p>
+</div>
+
+<form method="GET" action="{{ url_for('ngo_volunteers') }}" class="filter-bar">
+    <input type="text" name="q" placeholder="Search by name, ID, email, city or skills..." value="{{ search }}">
+    <button type="submit" class="btn btn-primary">Search</button>
+    {% if search %}
+        <a href="{{ url_for('ngo_volunteers') }}" class="btn btn-outline">Clear</a>
+    {% endif %}
+</form>
+
+<p class="result-count">{{ volunteers|length }} volunteer{{ '' if volunteers|length == 1 else 's' }} found</p>
+
+<div class="panel">
+    {% if volunteers %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Volunteer ID</th><th>Name</th><th>Email</th><th>Phone</th><th>City</th><th>Skills</th>
+                    <th>Events</th><th>Attended</th><th>Hours</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in volunteers %}
+                <tr>
+                    <td><code class="vol-code">{{ v["volunteer_code"] }}</code></td>
+                    <td><strong>{{ v["full_name"] }}</strong></td>
+                    <td>{{ v["email"] }}</td>
+                    <td>{{ v["phone"] or "-" }}</td>
+                    <td>{{ v["city"] or "-" }}</td>
+                    <td>{{ v["skills"] or "-" }}</td>
+                    <td>{{ v["approved_events"] }}</td>
+                    <td>{{ v["attended"] }}</td>
+                    <td>{{ "%g"|format(v["hours"]) }} hrs</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="empty-note">
+            {% if search %}No volunteers match your search.
+            {% else %}No approved volunteers yet. Once you approve applications, the volunteers appear here.{% endif %}
+        </p>
+    {% endif %}
+</div>
+
+{% endblock %}

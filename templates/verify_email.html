@@ -1,0 +1,36 @@
+{# verify_email.html : the user types the 6-digit code that was emailed after registration #}
+{% extends "base.html" %}
+
+{% block title %}Verify Email - NGO Management System{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-card">
+        <h1>Verify Your Email ✉️</h1>
+        <p class="auth-subtitle">We sent a 6-digit code to <strong>{{ email }}</strong>. It works for 10 minutes.</p>
+
+        <form method="POST" action="{{ url_for('verify_email') }}">
+            <input type="hidden" name="role" value="{{ role }}">
+            <input type="hidden" name="email" value="{{ email }}">
+
+            <div class="form-group">
+                <label for="code">Verification Code</label>
+                <input type="text" id="code" name="code" class="code-input" inputmode="numeric"
+                       maxlength="6" pattern="[0-9]{6}" placeholder="000000" autocomplete="one-time-code" required autofocus>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Verify Email</button>
+        </form>
+
+        <form method="POST" action="{{ url_for('verify_email') }}" class="resend-form">
+            <input type="hidden" name="role" value="{{ role }}">
+            <input type="hidden" name="email" value="{{ email }}">
+            <input type="hidden" name="action" value="resend">
+            <p class="auth-switch">Did not get the code?
+                <button type="submit" class="link-button">Send a new code</button></p>
+        </form>
+
+        <p class="auth-switch"><a href="{{ url_for('login') }}">Back to Login</a></p>
+    </div>
+</section>
+{% endblock %}
