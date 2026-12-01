@@ -1,0 +1,40 @@
+{% extends "donor/layout.html" %}
+
+{% block title %}My Donations - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header">
+    <h1>My Donations 🧾</h1>
+    <p>Every donation you have made, newest first.</p>
+</div>
+
+<div class="panel">
+    {% if donations %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr><th>Date</th><th>NGO</th><th>Amount</th><th>Your Message</th></tr>
+            </thead>
+            <tbody>
+                {% for d in donations %}
+                <tr>
+                    <td>{{ d["donated_on"][:10]|pretty_date }}</td>
+                    <td><strong>{{ d["ngo_name"] }}</strong></td>
+                    <td>{{ d["amount"]|money }}</td>
+                    <td>{{ d["message"] or "-" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr><td colspan="2"><strong>Total donated</strong></td><td colspan="2"><strong>{{ total|money }}</strong></td></tr>
+            </tfoot>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty-note">You have not made any donation yet.
+        <a href="{{ url_for('donor_ngos') }}">Choose an NGO</a> to get started!</p>
+    {% endif %}
+</div>
+
+{% endblock %}

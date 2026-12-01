@@ -1,0 +1,202 @@
+/* certificate.css - the printable volunteer certificate (A4 landscape) */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: Georgia, "Times New Roman", serif;
+    background: #eceff1;
+    color: #263238;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+/* ---------- Buttons above the certificate (not printed) ---------- */
+.cert-toolbar {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: 1123px;
+    margin: 18px auto 0;
+    padding: 0 12px;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+}
+.cert-btn {
+    background: #2e7d32;
+    color: #fff;
+    border: 2px solid #2e7d32;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+}
+.cert-btn:hover { background: #1b5e20; border-color: #1b5e20; }
+.cert-btn-light { background: #fff; color: #2e7d32; }
+.cert-btn-light:hover { background: #e8f5e9; }
+
+/* ---------- The certificate: a 297 x 210 mm sheet ---------- */
+.cert-page { padding: 18px 12px 40px; overflow-x: auto; }
+
+.cert {
+    --accent: #2e7d32;
+    --accent-dark: #1b5e20;
+    --accent-light: #e8f5e9;
+    width: 1123px;                 /* A4 landscape at 96 dpi */
+    height: 794px;
+    margin: 0 auto;
+    padding: 22px;
+    background: var(--accent);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+.cert-bronze   { --accent: #a1662f; --accent-dark: #6d4119; --accent-light: #f7ece2; }
+.cert-silver   { --accent: #78909c; --accent-dark: #455a64; --accent-light: #eceff1; }
+.cert-gold     { --accent: #c9a227; --accent-dark: #8a6d00; --accent-light: #fff8dc; }
+.cert-platinum { --accent: #4a6fa5; --accent-dark: #2c4a78; --accent-light: #e6eef8; }
+
+.cert-inner {
+    height: 100%;
+    background: #fffdf8;
+    border: 3px double var(--accent-dark);
+    outline: 6px solid #fffdf8;
+    outline-offset: -12px;
+    padding: 34px 64px 26px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+/* thin inner frame */
+.cert-inner::before {
+    content: "";
+    position: absolute;
+    inset: 12px;
+    border: 1px solid var(--accent);
+    pointer-events: none;
+}
+
+.cert-brand {
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 1.05rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent-dark);
+    font-weight: 700;
+}
+.cert-heading {
+    font-size: 3.2rem;
+    margin-top: 24px;
+    color: var(--accent-dark);
+    letter-spacing: 1px;
+    font-weight: 700;
+}
+.cert-tier {
+    display: inline-block;
+    align-self: center;
+    margin-top: 14px;
+    padding: 6px 28px;
+    border-radius: 30px;
+    background: var(--accent);
+    color: #fff;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    font-size: 0.98rem;
+}
+.cert-small {
+    margin-top: 40px;
+    font-style: italic;
+    font-size: 1.15rem;
+    color: #546e7a;
+}
+.cert-name {
+    margin: 10px auto 0;
+    padding: 4px 48px 8px;
+    min-width: 520px;
+    max-width: 100%;
+    align-self: center;
+    font-size: 3.2rem;
+    font-style: italic;
+    color: #263238;
+    border-bottom: 2px solid var(--accent);
+    overflow-wrap: anywhere;
+}
+.cert-text {
+    margin: 30px auto 0;
+    max-width: 800px;
+    font-size: 1.4rem;
+    line-height: 1.65;
+    color: #37474f;
+}
+.cert-text strong { color: var(--accent-dark); }
+.cert-thanks {
+    margin-top: 26px;
+    font-style: italic;
+    color: #546e7a;
+    font-size: 1.05rem;
+}
+
+/* ---------- Signature - seal - date ---------- */
+.cert-footer {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 0 20px;
+}
+.cert-sign {
+    width: 300px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+}
+.cert-sign-line {
+    display: block;
+    width: 100%;
+    min-height: 30px;
+    border-bottom: 1.5px solid #37474f;
+    margin-bottom: 6px;
+    font-size: 1.05rem;
+    font-family: Georgia, serif;
+    font-style: italic;
+    padding-bottom: 2px;
+}
+.cert-sign strong { font-size: 1rem; }
+.cert-sign small { color: #607d8b; font-size: 0.82rem; }
+
+.cert-seal {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    border: 5px double #fffdf8;
+    box-shadow: 0 0 0 3px var(--accent);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    margin-bottom: 4px;
+}
+.cert-seal span { font-size: 1.9rem; font-weight: 800; line-height: 1; }
+.cert-seal small { font-size: 0.8rem; letter-spacing: 2px; margin-top: 3px; }
+
+.cert-verify {
+    margin-top: 16px;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 0.78rem;
+    color: #78909c;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Printing: exactly one A4 landscape page ---------- */
+@page { size: A4 landscape; margin: 0; }
+
+@media print {
+    body { background: #fff; }
+    .cert-toolbar { display: none; }
+    .cert-page { padding: 0; overflow: visible; }
+    .cert { width: 297mm; height: 210mm; box-shadow: none; margin: 0; page-break-inside: avoid; }
+}

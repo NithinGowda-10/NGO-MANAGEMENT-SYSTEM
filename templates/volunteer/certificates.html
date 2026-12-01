@@ -1,0 +1,134 @@
+{% extends "volunteer/layout.html" %}
+
+{% block title %}My Certificates - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header">
+    <h1>My Certificates 🏅</h1>
+    <p>Earn a certificate for every event you attend, and Bronze, Silver, Gold and Platinum certificates as your volunteer hours grow with an NGO.</p>
+</div>
+
+<div class="stat-cards stat-cards-3">
+    <div class="stat-card">
+        <div class="stat-icon">🏅</div>
+        <div><span class="stat-value">{{ issued|length }}</span><span class="stat-label">Certificates Earned</span></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🎁</div>
+        <div><span class="stat-value">{{ ready_count }}</span><span class="stat-label">Ready to Generate</span></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🕒</div>
+        <div><span class="stat-value">{{ "%g"|format(total_hours) }}</span><span class="stat-label">Certified Hours</span></div>
+    </div>
+</div>
+
+<!-- ========== READY TO GENERATE ========== -->
+{% if ready_count > 0 %}
+<div class="panel panel-gap cert-ready-panel">
+    <div class="panel-title"><h2>Ready to generate 🎁</h2></div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Certificate</th><th>NGO</th><th>Hours</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for m in ready_milestones %}
+                <tr>
+                    <td><span class="tier-chip tier-{{ m['tier']|lower }}">{{ m["tier"] }} Volunteer</span><br><small class="muted">{{ m["threshold"] }}+ hours milestone</small></td>
+                    <td>{{ m["ngo_name"] }}</td>
+                    <td>{{ m["threshold"] }}+ hrs</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('generate_certificate') }}">
+                            <input type="hidden" name="kind" value="milestone">
+                            <input type="hidden" name="ngo_id" value="{{ m['ngo_id'] }}">
+                            <input type="hidden" name="milestone" value="{{ m['threshold'] }}">
+                            <button type="submit" class="btn btn-primary btn-small">Generate</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                {% for e in ready_events %}
+                <tr>
+                    <td><strong>{{ e["title"] }}</strong><br><small class="muted">Participation &middot; {{ e["event_date"]|pretty_date }}</small></td>
+                    <td>{{ e["ngo_name"] }}</td>
+                    <td>{{ "%g"|format(e["hours"]) }} hrs</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('generate_certificate') }}">
+                            <input type="hidden" name="kind" value="event">
+                            <input type="hidden" name="event_id" value="{{ e['event_id'] }}">
+                            <button type="submit" class="btn btn-primary btn-small">Generate</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- ========== MY CERTIFICATES ========== -->
+<div class="panel panel-gap">
+    <div class="panel-title"><h2>My certificates</h2></div>
+    {% if issued %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Certificate</th><th>NGO</th><th>Hours</th><th>Issued</th><th>ID</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for c in issued %}
+                <tr>
+                    <td>
+                        {% if c["cert_type"] == "Milestone" %}
+                            <span class="tier-chip tier-{{ c['tier']|lower }}">{{ c["title"] }}</span><br><small class="muted">{{ c["milestone_hours"] }}+ hours milestone</small>
+                        {% else %}
+                            <strong>{{ c["title"] }}</strong><br>
+                            <small class="muted">Participation{% if c["event_date"] %} &middot; {{ c["event_date"]|pretty_date }}{% endif %}</small>
+                        {% endif %}
+                    </td>
+                    <td>{{ c["ngo_name"] }}</td>
+                    <td>{{ "%g"|format(c["hours"]) }}{{ "+" if c["cert_type"] == "Milestone" }} hrs</td>
+                    <td>{{ c["issued_on"][:10]|pretty_date }}</td>
+                    <td><code class="vol-code">{{ c["certificate_code"] }}</code></td>
+                    <td><a href="{{ url_for('view_certificate', code=c['certificate_code']) }}" class="btn btn-outline btn-small">View / Print</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="empty-note">No certificates yet. After an NGO records your entry and exit at an event, a certificate for that event appears above, ready to generate.
+           <a href="{{ url_for('volunteer_events') }}">Browse events →</a></p>
+    {% endif %}
+</div>
+
+<!-- ========== HOURS MILESTONES ========== -->
+<div class="panel">
+    <div class="panel-title"><h2>Hours milestones ⏱️</h2></div>
+    {% if ngo_progress %}
+        {% for n in ngo_progress %}
+        <div class="milestone-block">
+            <div class="milestone-head">
+                <strong>{{ n["ngo_name"] }}</strong>
+                <span class="muted">{{ "%g"|format(n["hours"]) }} hrs volunteered</span>
+            </div>
+            <div class="milestone-bar"><span style="width: {{ n['percent'] }}%"></span></div>
+            <div class="milestone-tiers">
+                {% for t in n["tiers"] %}
+                    <span class="tier-chip tier-{{ t['tier']|lower }} {{ '' if t['earned'] else 'tier-locked' }}">
+                        {{ '✔' if t['earned'] else '🔒' }} {{ t["tier"] }} &middot; {{ t["threshold"] }} hrs
+                    </span>
+                {% endfor %}
+            </div>
+            {% if n["next"] %}
+                <p class="muted">{{ "%g"|format(n["next"]["remaining"]) }} more hour{{ '' if n["next"]["remaining"] == 1 else 's' }} to reach {{ n["next"]["tier"] }}.</p>
+            {% else %}
+                <p class="muted">You have reached every milestone with this NGO. Thank you! 🎉</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    {% else %}
+        <p class="empty-note">Your hours with each NGO are added up here. Milestones are at 10, 25, 50 and 100 hours.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

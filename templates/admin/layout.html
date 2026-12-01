@@ -1,0 +1,28 @@
+{# admin/layout.html : the common frame (sidebar + content area) for the SUPER ADMIN pages #}
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dash-layout">
+
+    <aside class="sidebar">
+        <div class="sidebar-profile">
+            <div class="avatar">{{ session["user_name"][0]|upper }}</div>
+            <strong>{{ session["user_name"] }}</strong>
+            <small>Super Admin</small>
+        </div>
+
+        {% set page = request.endpoint %}
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin_dashboard') }}" class="{{ 'active' if page == 'admin_dashboard' }}">📊 Dashboard</a>
+            <a href="{{ url_for('admin_ngos') }}" class="{{ 'active' if page in ['admin_ngos', 'admin_ngo_detail'] }}">🛡️ NGO Verification</a>
+            <a href="{{ url_for('change_password') }}" class="{{ 'active' if page == 'change_password' }}">🔒 Change Password</a>
+            <a href="{{ url_for('logout') }}" class="sidebar-logout">🚪 Logout</a>
+        </nav>
+    </aside>
+
+    <section class="dash-main">
+        {% block panel %}{% endblock %}
+    </section>
+
+</div>
+{% endblock %}

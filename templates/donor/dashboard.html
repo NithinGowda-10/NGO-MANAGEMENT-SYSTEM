@@ -1,0 +1,95 @@
+{% extends "donor/layout.html" %}
+
+{% block title %}Donor Dashboard - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header dash-header-row">
+    <div>
+        <h1>Welcome, {{ session["user_name"].split()[0] }}! 💚</h1>
+        <p>Thank you for supporting NGOs. Here is a summary of your giving.</p>
+    </div>
+    <a href="{{ url_for('donor_ngos') }}" class="btn btn-primary">💚 Donate Now</a>
+</div>
+
+<!-- ========== FOUR STATISTICS CARDS (numbers come from the database) ========== -->
+<div class="stat-cards">
+    <div class="stat-card">
+        <div class="stat-icon">💰</div>
+        <div><span class="stat-value">{{ summary["total"]|money }}</span><span class="stat-label">Total Donated</span></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🧾</div>
+        <div><span class="stat-value">{{ summary["count"] }}</span><span class="stat-label">Donations Made</span></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🏢</div>
+        <div><span class="stat-value">{{ summary["ngos"] }}</span><span class="stat-label">NGOs Supported</span></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">⭐</div>
+        <div><span class="stat-value">{{ summary["largest"]|money }}</span><span class="stat-label">Largest Donation</span></div>
+    </div>
+</div>
+
+<div class="panel-grid">
+
+    <!-- ========== RECENT DONATIONS ========== -->
+    <div class="panel">
+        <div class="panel-title">
+            <h2>Recent Donations</h2>
+            <a href="{{ url_for('donor_history') }}">View all →</a>
+        </div>
+
+        {% if recent_donations %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr><th>NGO</th><th>Amount</th><th>Date</th></tr>
+                </thead>
+                <tbody>
+                    {% for d in recent_donations %}
+                    <tr>
+                        <td><a href="{{ url_for('donor_donate', ngo_id=d['ngo_id']) }}"><strong>{{ d["ngo_name"] }}</strong></a></td>
+                        <td>{{ d["amount"]|money }}</td>
+                        <td>{{ d["donated_on"][:10]|pretty_date }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-note">You have not made any donation yet.
+            <a href="{{ url_for('donor_ngos') }}">Choose an NGO</a> to get started!</p>
+        {% endif %}
+    </div>
+
+    <!-- ========== NGOs YOU SUPPORT MOST ========== -->
+    <div class="panel">
+        <div class="panel-title">
+            <h2>NGOs You Support</h2>
+            <a href="{{ url_for('donor_ngos') }}">All NGOs →</a>
+        </div>
+
+        {% if top_ngos %}
+        <ul class="upcoming-list">
+            {% for n in top_ngos %}
+            <li>
+                <div class="date-box"><span>{{ n["ngo_name"][0]|upper }}</span></div>
+                <div>
+                    <strong>{{ n["ngo_name"] }}</strong>
+                    <p>{{ n["total"]|money }} in {{ n["times"] }} donation{{ "s" if n["times"] != 1 }}</p>
+                    <p class="muted">📍 {{ n["city"] or "India" }} &middot;
+                        <a href="{{ url_for('donor_donate', ngo_id=n['ngo_id']) }}">Donate again</a></p>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="empty-note">The NGOs you donate to will appear here.</p>
+        {% endif %}
+    </div>
+
+</div>
+
+{% endblock %}

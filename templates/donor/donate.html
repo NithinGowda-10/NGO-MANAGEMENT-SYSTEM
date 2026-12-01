@@ -1,0 +1,43 @@
+{% extends "donor/layout.html" %}
+
+{% block title %}Donate - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header">
+    <h1>Donate to {{ ngo["ngo_name"] }} 💚</h1>
+    <p>📍 {{ ngo["city"] or "India" }}</p>
+</div>
+
+<div class="panel profile-panel">
+    <p>{{ ngo["description"] or "" }}</p>
+    <br>
+
+    <form method="POST" action="{{ url_for('donor_donate', ngo_id=ngo['ngo_id']) }}">
+
+        <div class="form-group">
+            <label for="amount">Amount (₹{{ min_donation }} to ₹{{ "{:,}".format(max_donation) }}) *</label>
+            <input type="text" id="amount" name="amount" inputmode="decimal" placeholder="e.g. 500"
+                   value="{{ form.get('amount', '') }}" required>
+            <div class="amount-chips">
+                <button type="button" class="amount-chip" data-amount="100">₹100</button>
+                <button type="button" class="amount-chip" data-amount="500">₹500</button>
+                <button type="button" class="amount-chip" data-amount="1000">₹1,000</button>
+                <button type="button" class="amount-chip" data-amount="5000">₹5,000</button>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="message">Message to the NGO (optional, maximum 200 characters)</label>
+            <input type="text" id="message" name="message" maxlength="200"
+                   value="{{ form.get('message', '') }}" placeholder="Write a few kind words">
+        </div>
+
+        <p class="muted">This is a demonstration system: your donation is recorded, but no real money is charged.</p>
+        <br>
+        <button type="submit" class="btn btn-primary">Confirm Donation</button>
+        <a href="{{ url_for('donor_ngos') }}" class="btn btn-outline">Cancel</a>
+    </form>
+</div>
+
+{% endblock %}

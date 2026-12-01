@@ -1,0 +1,64 @@
+{% extends "volunteer/layout.html" %}
+
+{% block title %}{{ event["title"] }} - NGO Management System{% endblock %}
+
+{% block panel %}
+
+{% set spots_left = event["volunteers_required"] - event["approved_count"] %}
+
+<a href="{{ url_for('volunteer_events') }}" class="back-link">← Back to events</a>
+
+<div class="panel detail-panel">
+    <span class="badge">{{ event["category"] or "General" }}</span>
+    <h1>{{ event["title"] }}</h1>
+    <p class="event-ngo">Organised by <strong>{{ event["ngo_name"] }}</strong>{% if event["ngo_city"] %} ({{ event["ngo_city"] }}){% endif %}</p>
+
+    <div class="detail-facts">
+        <div><span>📅 Date</span><strong>{{ event["event_date"]|pretty_date }}</strong></div>
+        <div><span>📍 Location</span><strong>{{ event["location"] }}</strong></div>
+        <div><span>⏱️ Duration</span><strong>{{ event["duration_hours"]|round|int }} hours</strong></div>
+        <div><span>👥 Volunteers</span><strong>{{ event["approved_count"] }} approved / {{ event["volunteers_required"] }} needed</strong></div>
+    </div>
+
+    <h3>About this event</h3>
+    <p class="detail-text">{{ event["description"] }}</p>
+
+    {% if event["ngo_description"] %}
+    <h3>About the NGO</h3>
+    <p class="detail-text">{{ event["ngo_description"] }}</p>
+    {% endif %}
+
+    <div class="detail-action">
+        {% if event["my_status"] == "Withdrawn" and not is_past and spots_left > 0 %}
+            <p>Your application status:
+                <span class="status status-withdrawn">Withdrawn</span></p>
+            <form method="POST" action="{{ url_for('apply_for_event', event_id=event['event_id']) }}">
+                <input type="hidden" name="from" value="detail">
+                <button type="submit" class="btn btn-primary">Apply again</button>
+            </form>
+        {% elif event["my_status"] %}
+            <p>Your application status:
+                <span class="status status-{{ event['my_status']|lower }}">{{ event["my_status"] }}</span></p>
+            {% if event["my_status"] == "Approved" and not is_past and not event["my_attendance"] %}
+            <form method="POST" action="{{ url_for('withdraw_application', application_id=event['my_application_id']) }}"
+                  data-confirm="The NGO has already approved you for this event. Withdraw from it? The NGO will be able to see that you withdrew.">
+                <input type="hidden" name="from" value="event">
+                <input type="hidden" name="event_id" value="{{ event['event_id'] }}">
+                <input type="text" name="reason" maxlength="300" placeholder="Reason (optional)" class="inline-input">
+                <button type="submit" class="btn btn-danger">Withdraw from this event</button>
+            </form>
+            {% endif %}
+        {% elif is_past %}
+            <p class="muted">This event is already over.</p>
+        {% elif spots_left <= 0 %}
+            <p class="muted">All volunteer positions are filled.</p>
+        {% else %}
+            <form method="POST" action="{{ url_for('apply_for_event', event_id=event['event_id']) }}">
+                <input type="hidden" name="from" value="detail">
+                <button type="submit" class="btn btn-primary btn-large">Apply for this Event</button>
+            </form>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

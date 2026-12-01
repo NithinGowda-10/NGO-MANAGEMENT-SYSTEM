@@ -1,0 +1,349 @@
+NGO MANAGEMENT SYSTEM - TEST REPORT
+Date: 2026-12-01
+
+Test ID  Result Description
+------------------------------------------------------------------------------------------
+TC-A01   PASS   Page / opens and shows 'Together We Can Make a Difference'
+TC-A02   PASS   Page /events opens and shows 'Events'
+TC-A03   PASS   Page /login opens and shows 'Login'
+TC-A04   PASS   Page /register-volunteer opens and shows 'Register'
+TC-A05   PASS   Page /register-ngo opens and shows 'Register'
+TC-A06   PASS   Unknown page gives 404 (not a crash)
+TC-A07   PASS   Home page shows featured events from the database
+TC-B01   PASS   Volunteer can register with valid details
+TC-B02   PASS   Password is stored as a hash, not as plain text
+TC-B03   PASS   Duplicate email is rejected (no second account)
+TC-B04   PASS   Volunteer registration rejected: password shorter than 6 characters
+TC-B05   PASS   Volunteer registration rejected: password and confirm password different
+TC-B06   PASS   Volunteer registration rejected: invalid email
+TC-B07   PASS   Volunteer registration rejected: phone with letters
+TC-B08   PASS   Volunteer registration rejected: phone with 9 digits
+TC-B09   PASS   Volunteer registration rejected: empty full name
+TC-B10   PASS   NGO admin can register with valid details
+TC-B11   PASS   Duplicate NGO email is rejected
+TC-B12   PASS   NGO registration without NGO name is rejected
+TC-C01   PASS   Volunteer login goes to the Volunteer Dashboard
+TC-C02   PASS   NGO Admin login goes to the NGO Dashboard
+TC-C03   PASS   Wrong password is refused
+TC-C04   PASS   Volunteer account cannot log in with the NGO role
+TC-C05   PASS   Unknown email is refused (same message, nothing revealed)
+TC-C06   PASS   Empty login form / no role is refused
+TC-C07   PASS   Email is not case-sensitive
+TC-C08   PASS   Logout works
+TC-C09   PASS   After logout the dashboard is blocked
+TC-C10   PASS   Newly registered volunteer can log in
+TC-D01   PASS   Not-logged-in user is sent to login for all 13 protected pages
+TC-D02   PASS   Volunteer cannot open any NGO Admin page
+TC-D03   PASS   NGO Admin cannot open any Volunteer page
+TC-D04   PASS   Not-logged-in user cannot apply (POST blocked)
+TC-D05   PASS   Volunteer cannot approve an application (POST blocked)
+TC-D06   PASS   GET on a POST-only route is refused (405)
+TC-E01   PASS   NGO can create an event
+TC-E02   PASS   Event rejected: empty title
+TC-E03   PASS   Event rejected: past date
+TC-E04   PASS   Event rejected: invalid date text
+TC-E05   PASS   Event rejected: duration 0
+TC-E06   PASS   Event rejected: duration 99
+TC-E07   PASS   Event rejected: duration text
+TC-E08   PASS   Event rejected: volunteers needed 0
+TC-E09   PASS   Event rejected: volunteers needed -3
+TC-E10   PASS   Event rejected: volunteers needed 1.5
+TC-E11   PASS   Event rejected: empty location
+TC-E12   PASS   My Events page lists the new event
+TC-E13   PASS   NGO can edit its event
+TC-E14   PASS   Editing with invalid data is rejected (title unchanged)
+TC-E15   PASS   Event details page opens
+TC-E16   PASS   Another NGO cannot open my event's edit page
+TC-E17   PASS   Another NGO cannot change my event
+TC-E18   PASS   Another NGO cannot delete my event
+TC-E19   PASS   Another NGO cannot view my event's participation page
+TC-F01   PASS   Volunteer sees available events (including the new one)
+TC-F02   PASS   Search by title finds the event
+TC-F03   PASS   Search with no match shows 'No events match' message
+TC-F04   PASS   Category filter shows Environment events
+TC-F05   PASS   Category filter hides other categories
+TC-F06   PASS   SQL injection text in search does not break anything
+TC-F07   PASS   Event detail page shows description, location and date
+TC-F08   PASS   Non-existing event id is handled (not a crash)
+TC-F09   PASS   Volunteer can apply; status starts as Pending
+TC-F10   PASS   Duplicate application is prevented (still only 1)
+TC-F11   PASS   Database itself also blocks duplicates (UNIQUE constraint)
+TC-F12   PASS   Applying for a non-existing event creates nothing
+TC-F13   PASS   My Applications page shows the Pending application
+TC-G01   PASS   NGO sees the pending application
+TC-G02   PASS   Pending count badge/dashboard comes from the database
+TC-G03   PASS   Another NGO cannot approve my application
+TC-G04   PASS   Invalid decision value is refused
+TC-G05   PASS   NGO can approve an application
+TC-G06   PASS   Volunteer sees it under Approved Events
+TC-G07   PASS   Volunteer dashboard counts Approved Events
+TC-G08   PASS   Approval is refused when the event is already full (capacity)
+TC-G09   PASS   NGO can reject an application
+TC-G10   PASS   Volunteer sees the Rejected status
+TC-G11   PASS   Volunteer can withdraw an application (record removed)
+TC-G12   PASS   Another volunteer cannot withdraw my application
+TC-G13   PASS   Application used for the withdraw tests is Approved
+TC-G14   PASS   Another volunteer cannot withdraw my APPROVED application
+TC-G15   PASS   Approved upcoming application shows a Withdraw button
+TC-G16   PASS   Volunteer can withdraw after approval (record kept as Withdrawn)
+TC-G17   PASS   Withdrawal time and reason are saved
+TC-G18   PASS   NGO sees the withdrawn volunteer with the reason
+TC-G19   PASS   NGO cannot approve a withdrawn application
+TC-G20   PASS   Volunteer sees it under the Withdrawn tab
+TC-G21   PASS   Volunteer can apply again after withdrawing (back to Pending)
+TC-G22   PASS   NGO can approve the new application
+TC-G23   PASS   Cannot withdraw once attendance is recorded
+TC-H01   PASS   Every volunteer has a Volunteer ID (none empty)
+TC-H02   PASS   Volunteer IDs look like VOL-XXXXXX
+TC-H03   PASS   No two volunteers share an ID
+TC-H04   PASS   ID is stored when a volunteer registers (the test volunteer has one)
+TC-H05   PASS   Volunteer dashboard shows the volunteer's own ID
+TC-H06   PASS   Volunteer profile shows the ID (read-only)
+TC-H07   PASS   After registering, the new volunteer is told the Volunteer ID
+TC-H08   PASS   normalize_volunteer_code accepts lowercase, spaces and a missing VOL- prefix
+TC-H09   PASS   Entry/Exit desk for a FUTURE event is blocked
+TC-H10   PASS   Check-in for a FUTURE event is blocked
+TC-H11   PASS   Event dated today can be created
+TC-H12   PASS   Attendance overview lists the event with approved volunteers
+TC-H13   PASS   Desk lists the approved volunteer with the Volunteer ID
+TC-H14   PASS   Desk does NOT list the pending volunteer
+TC-H15   PASS   Empty / unknown / not-approved ID and check-out-before-check-in are all rejected
+TC-H16   PASS   Unknown desk action is refused
+TC-H17   PASS   Entering the ID at ENTRY creates a Present record with the entry time
+TC-H18   PASS   Desk shows the volunteer as Inside
+TC-H19   PASS   Checking in twice is rejected (still one record)
+TC-H20   PASS   The ID can be typed in lowercase without the VOL- part
+TC-H21   PASS   Entering the ID at EXIT saves the exit time and calculates the hours (about 2.5)
+TC-H22   PASS   Checking out twice is rejected and hours do not change
+TC-H23   PASS   A volunteer who already checked out cannot check in again
+TC-H24   PASS   Another NGO cannot use the desk of my event
+TC-H25   PASS   A volunteer cannot use the desk
+TC-H26   PASS   Cannot reject a volunteer whose attendance is recorded
+TC-H27   PASS   Second volunteer checks in (ID typed without prefix)
+TC-H28   PASS   Event cannot be finished while someone is still inside
+TC-H29   PASS   'Check out everyone inside' sets the exit time for the volunteer who is inside
+TC-H30   PASS   Finishing the event marks volunteers who never arrived as Absent with 0 hours
+TC-H31   PASS   A volunteer marked Absent who arrives late can still check in
+TC-H32   PASS   Total hours in the database = about 2.5
+TC-H33   PASS   Volunteer dashboard shows 2.5 hours
+TC-H34   PASS   Attendance History shows the record, the entry and exit times and the ID
+TC-H35   PASS   NGO can search registered volunteers by Volunteer ID
+TC-H36   PASS   Event participation page shows each volunteer's ID
+TC-I01   PASS   NGO dashboard opens with statistics
+TC-I02   PASS   NGO 'Total Events' number matches the database
+TC-I03   PASS   Registered Volunteers page lists volunteers who applied
+TC-I04   PASS   Event participation report page opens
+TC-I05   PASS   Home page impact statistics load from the database
+TC-I06   PASS   Volunteer can edit profile
+TC-I07   PASS   Invalid profile data is rejected
+TC-I08   PASS   NGO can edit its profile
+TC-I09   PASS   Invalid NGO profile data is rejected
+TC-J01   PASS   SQL injection in login does NOT log the attacker in
+TC-J02   PASS   SQL injection with comment trick is refused
+TC-J03   PASS   HTML/script typed in a name is shown as plain text (escaped)
+TC-J04   PASS   Foreign key check finds no broken links
+TC-J05   PASS   Every stored password in both tables is a hash
+TC-J06   PASS   NGO can delete its own event
+TC-J07   PASS   Deleting an event also deletes its applications and attendance (cascade)
+TC-J08   PASS   Database has all 5 required tables
+TC-K01   PASS   Donor can register with valid details
+TC-K02   PASS   Donor password is stored as a hash
+TC-K03   PASS   Duplicate donor email is rejected
+TC-K04   PASS   Donor registration rejected: short password, or empty name
+TC-K05   PASS   Donor login goes to the Donor Dashboard
+TC-K06   PASS   Donor account cannot log in with another role
+TC-K07   PASS   Donor cannot open Volunteer or NGO Admin pages
+TC-K08   PASS   Volunteer and NGO Admin cannot open Donor pages
+TC-K09   PASS   Not-logged-in user is sent to login for all 5 donor pages
+TC-K10   PASS   Donor can donate: saved with the right donor, NGO and amount
+TC-K11   PASS   Invalid amounts ('', 'abc', '5', '9.99', '0', '-100', 'nan', 'inf', '1e9', '2000000') are all rejected, nothing saved
+TC-K12   PASS   Message longer than 200 characters is rejected
+TC-K13   PASS   Donating to a non-existing NGO creates nothing
+TC-K14   PASS   Volunteer cannot donate (POST blocked)
+TC-K15   PASS   Amount with a comma (1,000) is accepted
+TC-K16   PASS   Donor dashboard total comes from the database (Rs 1,750.50)
+TC-K17   PASS   Donation history lists the donations
+TC-K18   PASS   HTML/script typed in a donation message is shown as plain text
+TC-K19   PASS   Donate to an NGO page lists NGOs and search works
+TC-K20   PASS   A donor cannot see another donor's donations
+TC-K21   PASS   NGO sees the donation, donor name and message on its Donations page
+TC-K22   PASS   NGO dashboard shows donations received
+TC-K23   PASS   An NGO does not see donations made to another NGO
+TC-K24   PASS   Donor can edit the profile
+TC-K25   PASS   Invalid donor profile data is rejected
+TC-K26   PASS   Database has the Donors and Donations tables and no broken links
+TC-K27   PASS   Deleting a donor also deletes that donor's donations (cascade)
+TC-L01   PASS   Not-logged-in user is sent to login from the change-password page
+TC-L02-volunteer PASS   volunteer: change-password page opens with the role's own sidebar
+TC-L03-volunteer PASS   volunteer: all 5 invalid attempts rejected, password unchanged
+TC-L04-volunteer PASS   volunteer: valid change shows a success message and stores a NEW hash (not plain text)
+TC-L05-volunteer PASS   volunteer: user stays logged in after the change
+TC-L06-volunteer PASS   volunteer: old password no longer works, new password works
+TC-L02-ngo PASS   ngo: change-password page opens with the role's own sidebar
+TC-L03-ngo PASS   ngo: all 5 invalid attempts rejected, password unchanged
+TC-L04-ngo PASS   ngo: valid change shows a success message and stores a NEW hash (not plain text)
+TC-L05-ngo PASS   ngo: user stays logged in after the change
+TC-L06-ngo PASS   ngo: old password no longer works, new password works
+TC-L02-donor PASS   donor: change-password page opens with the role's own sidebar
+TC-L03-donor PASS   donor: all 5 invalid attempts rejected, password unchanged
+TC-L04-donor PASS   donor: valid change shows a success message and stores a NEW hash (not plain text)
+TC-L05-donor PASS   donor: user stays logged in after the change
+TC-L06-donor PASS   donor: old password no longer works, new password works
+TC-L07   PASS   Changing a password does not affect other accounts (demo volunteer still logs in)
+TC-L08   PASS   Foreign key check still clean
+TC-M01-volunteer PASS   volunteer: registering sends a 6-digit code by email and opens the verify page
+TC-M02-volunteer PASS   volunteer: new account starts NOT verified
+TC-M03-volunteer PASS   volunteer: the code is stored as a hash, not as the plain code
+TC-M04-volunteer PASS   volunteer: correct password but unverified email -> sent to the verify page, NOT logged in
+TC-M05-volunteer PASS   volunteer: wrong password on an unverified account just says 'Invalid' (no hint)
+TC-M06-volunteer PASS   volunteer: wrong code is rejected and says how many tries are left
+TC-M07-volunteer PASS   volunteer: a badly typed code (not 6 digits) is refused and does not use up an attempt
+TC-M08-volunteer PASS   volunteer: the correct code verifies the email
+TC-M09-volunteer PASS   volunteer: the used code is deleted and cannot be used again
+TC-M10-volunteer PASS   volunteer: after verifying, login works
+TC-M01-ngo PASS   ngo: registering sends a 6-digit code by email and opens the verify page
+TC-M02-ngo PASS   ngo: new account starts NOT verified
+TC-M03-ngo PASS   ngo: the code is stored as a hash, not as the plain code
+TC-M04-ngo PASS   ngo: correct password but unverified email -> sent to the verify page, NOT logged in
+TC-M05-ngo PASS   ngo: wrong password on an unverified account just says 'Invalid' (no hint)
+TC-M06-ngo PASS   ngo: wrong code is rejected and says how many tries are left
+TC-M07-ngo PASS   ngo: a badly typed code (not 6 digits) is refused and does not use up an attempt
+TC-M08-ngo PASS   ngo: the correct code verifies the email
+TC-M09-ngo PASS   ngo: the used code is deleted and cannot be used again
+TC-M10-ngo PASS   ngo: after verifying, login works
+TC-M01-donor PASS   donor: registering sends a 6-digit code by email and opens the verify page
+TC-M02-donor PASS   donor: new account starts NOT verified
+TC-M03-donor PASS   donor: the code is stored as a hash, not as the plain code
+TC-M04-donor PASS   donor: correct password but unverified email -> sent to the verify page, NOT logged in
+TC-M05-donor PASS   donor: wrong password on an unverified account just says 'Invalid' (no hint)
+TC-M06-donor PASS   donor: wrong code is rejected and says how many tries are left
+TC-M07-donor PASS   donor: a badly typed code (not 6 digits) is refused and does not use up an attempt
+TC-M08-donor PASS   donor: the correct code verifies the email
+TC-M09-donor PASS   donor: the used code is deleted and cannot be used again
+TC-M10-donor PASS   donor: after verifying, login works
+TC-M11   PASS   After 5 wrong tries the code is cancelled: even the right code no longer works
+TC-M12   PASS   Right after 5 wrong tries, asking for a new code is still refused for 60 seconds (no endless guessing)
+TC-M13   PASS   After the wait, a new code is sent
+TC-M14   PASS   A new code replaces the old one (the old code stops working)
+TC-M15   PASS   An expired code (older than 10 minutes) is rejected
+TC-M16   PASS   Demo / existing accounts are already verified and log in normally
+TC-M17   PASS   Unknown role or empty email in the verify / reset URLs just goes back to login
+TC-M18-volunteer PASS   volunteer: forgot password sends a reset code and opens the reset page
+TC-M19-volunteer PASS   volunteer: reset refused for a wrong code, nothing changed
+TC-M20-volunteer PASS   volunteer: too-short or non-matching new password is refused and does not use up a code attempt
+TC-M21-volunteer PASS   volunteer: correct code + valid new password resets the password
+TC-M22-volunteer PASS   volunteer: old password stops working, new password works
+TC-M23-volunteer PASS   volunteer: the reset code works only once
+TC-M18-ngo PASS   ngo: forgot password sends a reset code and opens the reset page
+TC-M19-ngo PASS   ngo: reset refused for a wrong code, nothing changed
+TC-M20-ngo PASS   ngo: too-short or non-matching new password is refused and does not use up a code attempt
+TC-M21-ngo PASS   ngo: correct code + valid new password resets the password
+TC-M22-ngo PASS   ngo: old password stops working, new password works
+TC-M23-ngo PASS   ngo: the reset code works only once
+TC-M18-donor PASS   donor: forgot password sends a reset code and opens the reset page
+TC-M19-donor PASS   donor: reset refused for a wrong code, nothing changed
+TC-M20-donor PASS   donor: too-short or non-matching new password is refused and does not use up a code attempt
+TC-M21-donor PASS   donor: correct code + valid new password resets the password
+TC-M22-donor PASS   donor: old password stops working, new password works
+TC-M23-donor PASS   donor: the reset code works only once
+TC-M24   PASS   Forgot password shows the SAME message for a real and a non-existing email (no account guessing)
+TC-M25   PASS   No email is sent for a non-existing account
+TC-M26   PASS   A verification code cannot be used to reset a password (different purpose)
+TC-M27   PASS   Resetting the password also marks an unverified email as verified
+TC-M28   PASS   A code sent to one person cannot verify someone else's account
+TC-M29   PASS   With verification switched off, new accounts are verified automatically and can log in
+TC-M30   PASS   Without SMTP settings the email is printed in the terminal (development mode) and counts as sent
+TC-M31   PASS   A broken SMTP setup makes send_email return False instead of crashing the website
+TC-M32   PASS   Foreign key check still clean and EmailCodes table exists
+TC-N01   PASS   New NGO starts as Pending with its registration number and certificate saved
+TC-N02   PASS   Registration refused: no number, too short, repeated number, no file, wrong type, fake PDF, too big
+TC-N03   PASS   Super admin can log in and sees the admin dashboard
+TC-N04   PASS   Super admin email does not work in another role
+TC-N05   PASS   Wrong super admin password is rejected
+TC-N06   PASS   Dashboard shows the waiting NGO
+TC-N07   PASS   Guests, volunteers and NGOs cannot open super admin pages
+TC-N08   PASS   A volunteer or NGO cannot verify an NGO
+TC-N09   PASS   Super admin cannot open NGO pages
+TC-N10   PASS   Super admin can open the certificate
+TC-N11   PASS   The NGO can open its own certificate
+TC-N12   PASS   Another NGO cannot open the certificate
+TC-N13   PASS   Certificates are not reachable as public static files
+TC-N14   PASS   Pending NGO sees the 'waiting for verification' banner
+TC-N15   PASS   Pending NGO cannot create events
+TC-N16   PASS   Pending NGO cannot open the add-event page
+TC-N17   PASS   Pending NGO cannot review applications
+TC-N18   PASS   Pending NGO is not listed for donors
+TC-N19   PASS   Events of an unverified NGO are not on the public events page
+TC-N20   PASS   ...nor on the volunteer event list or detail page, and cannot be applied for
+TC-N21   PASS   A volunteer cannot apply to an unverified NGO's event
+TC-N22   PASS   Detail page shows the registration number and certificate link
+TC-N23   PASS   Rejecting needs a reason
+TC-N24   PASS   An unknown decision is refused
+TC-N25   PASS   Super admin can reject with a reason
+TC-N26   PASS   The rejected NGO sees the reason on its profile
+TC-N27   PASS   NGO can send documents again; status goes back to Pending and the old reason is cleared
+TC-N28   PASS   Re-submitting with a number used by another NGO is refused
+TC-N29   PASS   Super admin can verify an NGO
+TC-N30   PASS   Verified NGO no longer sees the banner
+TC-N31   PASS   Verified NGO can create events
+TC-N32   PASS   Events of a verified NGO are public
+TC-N33   PASS   Volunteers can now apply
+TC-N34   PASS   A verified NGO cannot change its registration number by re-submitting
+TC-N35   PASS   A verified NGO can be revoked
+TC-N36   PASS   A revoked NGO's events disappear from the public page again
+TC-N37   PASS   A revoked NGO cannot use the Entry/Exit desk
+TC-N38   PASS   Admin NGO list filters by status and search
+TC-N39   PASS   Verified filter lists the demo NGOs
+TC-N40   PASS   Detail page warns when another NGO has the same registration number
+TC-N41   PASS   Super admin change-password page opens with the admin sidebar
+TC-N42   PASS   After the change the old super admin password no longer works
+TC-N43   PASS   Login works with the new super admin password
+TC-N44   PASS   Upgrading an old database marks existing NGOs Verified (and is safe to repeat)
+TC-O01   PASS   Certificates page opens for a volunteer with no hours (and says so)
+TC-O02   PASS   Certificates link is in the volunteer sidebar and the NGO sidebar, verify link in the footer
+TC-O03   PASS   Absent, still-inside (0 hours), pending, unmarked and FUTURE events give no certificate
+TC-O04   PASS   Another volunteer's event is not listed
+TC-O05   PASS   A Present event with hours is listed as ready to generate
+TC-O06   PASS   Generating an event certificate saves it (type Event, event title, hours worked, NGO)
+TC-O07   PASS   The certificate page shows the volunteer, event, NGO, hours and certificate ID
+TC-O08   PASS   Generating the same certificate again does not create a duplicate
+TC-O09   PASS   After generating, the event moves from 'ready' to 'My certificates'
+TC-O10   PASS   Someone else's event, a future event and junk form data are all refused (nothing saved)
+TC-O11   PASS   12 hours with one NGO makes the Bronze (10 h) milestone ready, not Silver
+TC-O12   PASS   Progress shows the hours left for the next tier (25 - 12 = 13)
+TC-O13   PASS   Silver too early, a made-up tier, an NGO with no hours and a missing tier are all refused
+TC-O14   PASS   Bronze milestone is saved with the tier and the 10 h milestone as its hours (even though the volunteer has 12)
+TC-O15   PASS   Milestone certificate page says Certificate of Appreciation, Bronze Volunteer and 10+ volunteer hours (not the running total)
+TC-O16   PASS   Generating the Bronze milestone twice does not duplicate it
+TC-O17   PASS   20 hours with a second NGO does not add to the first NGO's total (still no Silver anywhere)
+TC-O18   PASS   26 hours with NGO 2 earns its own Bronze and Silver (two ready rows)
+TC-O19   PASS   The issuing NGO and the super admin can open the certificate
+TC-O20   PASS   Another volunteer, another NGO and a guest cannot open it
+TC-O21   PASS   An unknown certificate ID gives the same 'not found' message (no crash)
+TC-O22   PASS   Certificate IDs can be typed in lowercase
+TC-O23   PASS   Certificate page includes the public verification link
+TC-O24   PASS   An NGO cannot open the volunteer certificates page
+TC-O25   PASS   A volunteer cannot open the NGO certificates page
+TC-O26   PASS   A guest cannot generate a certificate
+TC-O27   PASS   An NGO cannot generate a volunteer certificate
+TC-O28   PASS   NGO certificates page lists its own certificates with counts
+TC-O29   PASS   Another NGO does not see them
+TC-O30   PASS   NGO can search certificates by volunteer name, and an empty search says so
+TC-O31   PASS   Verification page is public and shows the form
+TC-O32   PASS   A real ID (typed in lowercase, no CERT- part) is shown as genuine with name, NGO, event and hours
+TC-O33   PASS   An unknown ID is reported as not found
+TC-O34   PASS   A very long junk ID does not crash
+TC-O35   PASS   HTML typed into the ID box is escaped
+TC-O36   PASS   The public result does not reveal email, phone or Volunteer ID
+TC-O37   PASS   If the issuing NGO is no longer verified, the public page warns about it
+TC-O38   PASS   Events of an unverified NGO cannot be turned into new certificates
+TC-O39   PASS   Deleting the event keeps the certificate (title and hours stay, event link is cleared)
+TC-O40   PASS   The certificate can still be opened and verified
+TC-O41   PASS   Certificate shows the volunteer's current name (a typo can be fixed in the profile)
+TC-O42   PASS   An old database gets the VolunteerCertificates table automatically (safe to repeat)
+TC-O43   PASS   All certificate IDs are unique
+TC-O44   PASS   normalize_certificate_code accepts lowercase, spaces and a missing CERT- prefix
+TC-O45   PASS   The database itself refuses a second Bronze milestone for the same volunteer and NGO
+TC-O46   PASS   The certificate stylesheet is served and has A4 landscape print rules
+------------------------------------------------------------------------------------------
+Total: 342   Passed: 342   Failed: 0

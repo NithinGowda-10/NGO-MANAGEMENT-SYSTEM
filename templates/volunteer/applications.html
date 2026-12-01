@@ -1,0 +1,90 @@
+{% extends "volunteer/layout.html" %}
+
+{% block title %}{{ page_title }} - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header">
+    <h1>{{ page_title }}</h1>
+    {% if page_key == "applications" %}
+        <p>Track the status of every event you applied for.</p>
+    {% else %}
+        <p>Events where an NGO has accepted you as a volunteer.</p>
+    {% endif %}
+</div>
+
+{# Tabs are shown only on the "My Applications" page #}
+{% if page_key == "applications" %}
+<div class="tabs">
+    {% for tab in ["All", "Pending", "Approved", "Rejected", "Withdrawn"] %}
+        <a href="{{ url_for('volunteer_applications', status=('' if tab == 'All' else tab)) }}"
+           class="{{ 'active' if active_status == tab }}">{{ tab }} ({{ counts[tab] }})</a>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="panel">
+    {% if applications %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Event</th><th>NGO</th><th>Event Date</th><th>Location</th>
+                    <th>Status</th>
+                    {% if page_key == "approved" %}<th>Attendance</th>{% endif %}<th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for app in applications %}
+                <tr>
+                    <td><a href="{{ url_for('volunteer_event_detail', event_id=app['event_id']) }}"><strong>{{ app["title"] }}</strong></a></td>
+                    <td>{{ app["ngo_name"] }}</td>
+                    <td>{{ app["event_date"]|pretty_date }}</td>
+                    <td>{{ app["location"] }}</td>
+                    <td><span class="status status-{{ app['status']|lower }}">{{ app["status"] }}</span></td>
+
+                    {% if page_key == "approved" %}
+                        <td>
+                            {% if app["attendance_status"] %}
+                                <span class="status status-{{ app['attendance_status']|lower }}">{{ app["attendance_status"] }}</span>
+                                {% if app["attendance_status"] == "Present" %}<small>({{ "%g"|format(app["hours_worked"]) }} hrs)</small>{% endif %}
+                            {% elif app["event_date"] >= today %}
+                                <span class="muted">Upcoming</span>
+                            {% else %}
+                                <span class="muted">Awaiting NGO</span>
+                            {% endif %}
+                        </td>
+                    {% endif %}
+                    <td>
+                        {% if app["status"] == "Pending" %}
+                        <form method="POST" action="{{ url_for('withdraw_application', application_id=app['application_id']) }}"
+                              data-confirm="Withdraw your application for {{ app['title'] }}?">
+                            <button type="submit" class="btn btn-danger btn-small">Withdraw</button>
+                        </form>
+                        {% elif app["status"] == "Approved" and app["event_date"] >= today and not app["attendance_status"] %}
+                        <form method="POST" action="{{ url_for('withdraw_application', application_id=app['application_id']) }}"
+                              data-confirm="The NGO has already approved you for {{ app['title'] }}. Withdraw from this event? The NGO will be able to see that you withdrew.">
+                            <input type="text" name="reason" maxlength="300" placeholder="Reason (optional)" class="inline-input">
+                            <button type="submit" class="btn btn-danger btn-small">Withdraw</button>
+                        </form>
+                        {% elif app["status"] == "Withdrawn" and app["event_date"] >= today %}
+                        <form method="POST" action="{{ url_for('apply_for_event', event_id=app['event_id']) }}">
+                            <input type="hidden" name="from" value="list">
+                            <button type="submit" class="btn btn-outline btn-small">Apply again</button>
+                        </form>
+                        {% else %}
+                            <span class="muted">-</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="empty-note">Nothing to show here yet.
+            <a href="{{ url_for('volunteer_events') }}">Browse events</a> and apply!</p>
+    {% endif %}
+</div>
+
+{% endblock %}

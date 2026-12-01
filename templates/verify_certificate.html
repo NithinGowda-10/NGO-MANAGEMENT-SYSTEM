@@ -1,0 +1,53 @@
+{# verify_certificate.html : PUBLIC page. Anyone can type a certificate ID and see if it is genuine. #}
+{% extends "base.html" %}
+
+{% block title %}Verify a Certificate - NGO Management System{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-card">
+        <h1>Verify a Certificate 🔍</h1>
+        <p class="auth-subtitle">Enter the Certificate ID printed at the bottom of a volunteer certificate (for example <code class="vol-code">CERT-7K3PQ2XM</code>).</p>
+
+        <form method="GET" action="{{ url_for('verify_certificate') }}">
+            <div class="form-group">
+                <label for="code">Certificate ID</label>
+                <input type="text" id="code" name="code" value="{{ entered }}" maxlength="40" placeholder="CERT-XXXXXXXX" autocomplete="off" required autofocus>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Verify</button>
+        </form>
+
+        {% if entered %}
+            {% if certificate %}
+                <div class="verify-result {{ 'verify-ok' if certificate['ngo_status'] == 'Verified' else 'verify-warn' }}">
+                    {% if certificate["ngo_status"] == "Verified" %}
+                        <h2>✅ Genuine certificate</h2>
+                    {% else %}
+                        <h2>⚠️ Certificate found, but the issuing NGO is not currently verified</h2>
+                    {% endif %}
+                    <dl>
+                        <dt>Awarded to</dt><dd>{{ certificate["volunteer_name"] }}</dd>
+                        <dt>Issued by</dt><dd>{{ certificate["ngo_name"] }}</dd>
+                        <dt>Certificate</dt>
+                        <dd>
+                            {% if certificate["cert_type"] == "Milestone" %}
+                                {{ certificate["tier"] }} Volunteer ({{ certificate["milestone_hours"] }}+ hours milestone)
+                            {% else %}
+                                Participation: {{ certificate["title"] }}{% if certificate["event_date"] %} on {{ certificate["event_date"]|pretty_date }}{% endif %}
+                            {% endif %}
+                        </dd>
+                        <dt>Volunteer hours</dt><dd>{{ "%g"|format(certificate["hours"]) }}{{ "+" if certificate["cert_type"] == "Milestone" }} hrs</dd>
+                        <dt>Issued on</dt><dd>{{ certificate["issued_on"][:10]|pretty_date }}</dd>
+                        <dt>Certificate ID</dt><dd>{{ certificate["certificate_code"] }}</dd>
+                    </dl>
+                </div>
+            {% else %}
+                <div class="verify-result verify-bad">
+                    <h2>❌ No certificate found</h2>
+                    <p>No certificate has this ID. Check the ID for typing mistakes. If it still fails, the certificate may not be genuine.</p>
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

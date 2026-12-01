@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Volunteer Registration - NGO Management System{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-card auth-card-wide">
+        <h1>Join as a Volunteer 🙋</h1>
+        <p class="auth-subtitle">Create your free account and start making a difference</p>
+
+        <form method="POST" action="{{ url_for('register_volunteer') }}" id="registerForm">
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="full_name">Full Name *</label>
+                    <input type="text" id="full_name" name="full_name" value="{{ form.get('full_name', '') }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email *</label>
+                    <input type="email" id="email" name="email" value="{{ form.get('email', '') }}" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="phone">Phone (10 digits)</label>
+                    <input type="text" id="phone" name="phone" value="{{ form.get('phone', '') }}" maxlength="10">
+                </div>
+                <div class="form-group">
+                    <label for="city">City</label>
+                    <input type="text" id="city" name="city" value="{{ form.get('city', '') }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="skills">Skills (optional)</label>
+                <input type="text" id="skills" name="skills" placeholder="e.g. Teaching, First Aid, Photography"
+                       value="{{ form.get('skills', '') }}">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="password">Password * (minimum 6 characters)</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                <div class="form-group">
+                    <label for="confirm_password">Confirm Password *</label>
+                    <input type="password" id="confirm_password" name="confirm_password" required>
+                </div>
+            </div>
+
+            <p class="form-error" id="formError"></p>
+
+            <button type="submit" class="btn btn-primary btn-block">Create Volunteer Account</button>
+        </form>
+
+        <p class="auth-switch">
+            Already have an account? <a href="{{ url_for('login') }}">Login</a><br>
+            Are you an NGO? <a href="{{ url_for('register_ngo') }}">Register here</a>
+        </p>
+    </div>
+</section>
+{% endblock %}
