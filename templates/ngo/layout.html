@@ -28,6 +28,14 @@
 
     <!-- ========== PAGE CONTENT ========== -->
     <section class="dash-main">
+        {% if ngo_status == "Pending" %}
+        <p class="reminder warning-box">⏳ <strong>Waiting for verification.</strong> The super admin is checking your registration.
+           Until then you cannot create events, approve volunteers or take attendance, and your NGO is not shown to volunteers and donors.
+           <a href="{{ url_for('ngo_profile') }}">See details →</a></p>
+        {% elif ngo_status == "Rejected" %}
+        <p class="reminder warning-box">⛔ <strong>Your NGO was not verified.</strong>
+           <a href="{{ url_for('ngo_profile') }}">See the reason and send your documents again →</a></p>
+        {% endif %}
         {% block panel %}{% endblock %}
     </section>
 

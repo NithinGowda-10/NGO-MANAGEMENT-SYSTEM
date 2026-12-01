@@ -1,0 +1,47 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}NGO Verification - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header">
+    <h1>NGO Verification 🛡️</h1>
+    <p>Open an NGO to see its registration number and certificate, then verify or reject it.</p>
+</div>
+
+<form method="GET" action="{{ url_for('admin_ngos') }}" class="filter-bar">
+    <input type="text" name="q" value="{{ search }}" placeholder="Search by name, email, city or registration no...">
+    <select name="status">
+        <option value="">All statuses</option>
+        {% for s in ["Pending", "Verified", "Rejected"] %}
+        <option value="{{ s }}" {{ 'selected' if status == s }}>{{ s }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary">Filter</button>
+</form>
+
+<div class="panel">
+    {% if ngos %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>NGO</th><th>Email</th><th>Registration No.</th><th>City</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                {% for ngo in ngos %}
+                <tr>
+                    <td><strong>{{ ngo["ngo_name"] }}</strong><br><small class="muted">Admin: {{ ngo["admin_name"] }}</small></td>
+                    <td>{{ ngo["email"] }}</td>
+                    <td><code class="vol-code">{{ ngo["registration_number"] or "-" }}</code></td>
+                    <td>{{ ngo["city"] or "-" }}</td>
+                    <td><span class="status status-{{ ngo['verification_status']|lower }}">{{ ngo["verification_status"] }}</span></td>
+                    <td><a href="{{ url_for('admin_ngo_detail', ngo_id=ngo['ngo_id']) }}" class="btn btn-outline btn-small">Open</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty-note">No NGOs match your search.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

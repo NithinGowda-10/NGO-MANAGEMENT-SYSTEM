@@ -25,6 +25,8 @@ Pages so far:
                               from Volunteer IDs (Step 10),
                               donations received
     /donor/...             -> Donor module: dashboard, NGOs, donate, history, profile
+    /admin/...             -> Super admin: checks that every NGO is genuine (verify / reject)
+    /certificate/<id>      -> NGO registration certificate (super admin and the NGO itself)
 """
 
 import os
@@ -37,10 +39,10 @@ from email.message import EmailMessage
 from functools import wraps
 from datetime import date, datetime, timedelta, timezone
 
-from flask import Flask, render_template, request, redirect, url_for, session, flash
+from flask import Flask, render_template, request, redirect, url_for, session, flash, send_from_directory, abort
 from werkzeug.security import generate_password_hash, check_password_hash
 
-from database import (get_db_connection, init_db, seed_sample_data, seed_donor_data,
+from database import (get_db_connection, init_db, seed_sample_data, seed_donor_data, seed_super_admin,
                       generate_volunteer_code, normalize_volunteer_code)
 
 # Create the Flask application
@@ -55,10 +57,18 @@ app.secret_key = os.environ.get("SECRET_KEY", "change-this-secret-key-for-colleg
 # Set the environment variable  NGO_REQUIRE_VERIFICATION=0  to switch it off (e.g. for a quick demo).
 app.config["REQUIRE_EMAIL_VERIFICATION"] = os.environ.get("NGO_REQUIRE_VERIFICATION", "1") != "0"
 
+# NGO registration certificates are saved in this folder (outside "static", so they are NOT public:
+# only the super admin and the NGO itself can open them, through the /certificate/<id> page).
+BASE_FOLDER = os.path.dirname(os.path.abspath(__file__))
+CERTIFICATE_FOLDER = os.path.join(BASE_FOLDER, "uploads", "certificates")
+MAX_CERTIFICATE_BYTES = 2 * 1024 * 1024                       # 2 MB per certificate
+app.config["MAX_CONTENT_LENGTH"] = 3 * 1024 * 1024            # Flask refuses bigger requests
+
 # Create the tables and add demo data when the app starts (safe to run every time)
 init_db()
 seed_sample_data()
 seed_donor_data()
+seed_super_admin()
 
 
 # ============================================================
@@ -97,6 +107,56 @@ def is_valid_email(email):
     return re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email) is not None
 
 
+def is_valid_registration_number(text):
+    """An NGO registration number: 5-30 characters, letters / digits / space / - / . only."""
+    text = (text or "").strip()
+    return re.match(r"^[A-Za-z0-9][A-Za-z0-9 /.\-]{3,28}[A-Za-z0-9]$", text) is not None
+
+
+def save_certificate(uploaded_file):
+    """
+    Check and save the registration certificate an NGO uploaded.
+    Returns (saved_file_name, None) or (None, error_message).
+    We do not trust the file name the user sent: the extension must be pdf/png/jpg and the
+    first bytes of the file must really look like a PDF, PNG or JPEG.
+    The file is saved under a random name.
+    """
+    if uploaded_file is None or uploaded_file.filename == "":
+        return None, "Please upload your NGO registration certificate (PDF, PNG or JPG)."
+
+    extension = os.path.splitext(uploaded_file.filename)[1].lower()
+    if extension not in (".pdf", ".png", ".jpg", ".jpeg"):
+        return None, "The certificate must be a PDF, PNG or JPG file."
+
+    data = uploaded_file.read(MAX_CERTIFICATE_BYTES + 1)
+    if len(data) == 0:
+        return None, "The certificate file is empty."
+    if len(data) > MAX_CERTIFICATE_BYTES:
+        return None, "The certificate file is too big (maximum 2 MB)."
+
+    looks_ok = ((extension == ".pdf" and data.startswith(b"%PDF")) or
+                (extension == ".png" and data.startswith(b"\x89PNG")) or
+                (extension in (".jpg", ".jpeg") and data.startswith(b"\xff\xd8\xff")))
+    if not looks_ok:
+        return None, "That file is not a real PDF, PNG or JPG."
+
+    os.makedirs(CERTIFICATE_FOLDER, exist_ok=True)
+    saved_name = secrets.token_hex(16) + extension
+    with open(os.path.join(CERTIFICATE_FOLDER, saved_name), "wb") as output:
+        output.write(data)
+    return saved_name, None
+
+
+def registration_number_in_use(connection, number, except_ngo_id=0):
+    """True if another NGO already uses this registration number (compared ignoring case and spaces)."""
+    clean = number.strip().upper().replace(" ", "")
+    row = connection.execute(
+        "SELECT 1 FROM NGOs WHERE UPPER(REPLACE(registration_number, ' ', '')) = ? AND ngo_id != ?",
+        (clean, except_ngo_id)
+    ).fetchone()
+    return row is not None
+
+
 def validate_registration(form, role):
     """
     Check the registration form. Returns a list of error messages.
@@ -117,6 +177,9 @@ def validate_registration(form, role):
             errors.append("NGO name is required.")
         if form.get("admin_name", "").strip() == "":
             errors.append("Admin name is required.")
+        if not is_valid_registration_number(form.get("registration_number", "")):
+            errors.append("Please enter your NGO's official registration number "
+                          "(5 to 30 letters, digits, spaces, - / or .).")
 
     if not is_valid_email(email):
         errors.append("Please enter a valid email address.")
@@ -152,6 +215,26 @@ def login_required(role):
     return decorator
 
 
+def verified_ngo_required(page_function):
+    """
+    Put this UNDER @login_required("ngo"). An NGO whose registration has not been verified by
+    the super admin (Pending or Rejected) can log in and look around, but cannot create events,
+    approve volunteers or take attendance.
+    """
+    @wraps(page_function)
+    def checked_page(*args, **kwargs):
+        connection = get_db_connection()
+        row = connection.execute(
+            "SELECT verification_status FROM NGOs WHERE ngo_id = ?", (session["user_id"],)
+        ).fetchone()
+        connection.close()
+        if row is None or row["verification_status"] != "Verified":
+            flash("Your NGO must be verified by the super admin before you can do this.", "error")
+            return redirect(url_for("ngo_profile"))
+        return page_function(*args, **kwargs)
+    return checked_page
+
+
 # ============================================================
 # PUBLIC PAGES
 # ============================================================
@@ -169,7 +252,7 @@ def home():
         SELECT Events.*, NGOs.ngo_name
         FROM Events
         JOIN NGOs ON Events.ngo_id = NGOs.ngo_id
-        WHERE Events.event_date >= ?
+        WHERE Events.event_date >= ? AND NGOs.verification_status = 'Verified'
         ORDER BY Events.event_date ASC
         LIMIT 3
         """,
@@ -179,8 +262,10 @@ def home():
     # Impact statistics: all numbers are counted from the database.
     stats = {
         "volunteers": connection.execute("SELECT COUNT(*) FROM Volunteers").fetchone()[0],
-        "ngos": connection.execute("SELECT COUNT(*) FROM NGOs").fetchone()[0],
-        "events": connection.execute("SELECT COUNT(*) FROM Events").fetchone()[0],
+        "ngos": connection.execute("SELECT COUNT(*) FROM NGOs WHERE verification_status = 'Verified'").fetchone()[0],
+        "events": connection.execute(
+            "SELECT COUNT(*) FROM Events JOIN NGOs ON Events.ngo_id = NGOs.ngo_id "
+            "WHERE NGOs.verification_status = 'Verified'").fetchone()[0],
         # int(x + 0.5) rounds to the nearest whole number (7.5 becomes 8)
         "hours": int(connection.execute(
             "SELECT COALESCE(SUM(hours_worked), 0) FROM Attendance WHERE status = 'Present'"
@@ -201,7 +286,7 @@ def events():
         SELECT Events.*, NGOs.ngo_name
         FROM Events
         JOIN NGOs ON Events.ngo_id = NGOs.ngo_id
-        WHERE Events.event_date >= ?
+        WHERE Events.event_date >= ? AND NGOs.verification_status = 'Verified'
         ORDER BY Events.event_date ASC
         """,
         (today,)
@@ -284,12 +369,24 @@ def register_ngo():
                 "SELECT ngo_id FROM NGOs WHERE email = ?", (email,)
             ).fetchone()
 
+            registration_number = request.form.get("registration_number", "").strip()
+            certificate_name = None
+
             if existing:
                 errors.append("This email is already registered. Please login.")
+            elif registration_number_in_use(connection, registration_number):
+                errors.append("An NGO with this registration number is already registered. "
+                              "If this is your NGO, please contact the site's super admin.")
             else:
+                certificate_name, certificate_error = save_certificate(request.files.get("certificate"))
+                if certificate_error:
+                    errors.append(certificate_error)
+
+            if not errors:
                 cursor = connection.execute(
-                    "INSERT INTO NGOs (ngo_name, admin_name, email, password_hash, phone, city, description) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO NGOs (ngo_name, admin_name, email, password_hash, phone, city, description, "
+                    "registration_number, certificate_file, verification_status) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')",
                     (
                         request.form["ngo_name"].strip(),
                         request.form["admin_name"].strip(),
@@ -298,9 +395,13 @@ def register_ngo():
                         request.form.get("phone", "").strip(),
                         request.form.get("city", "").strip(),
                         request.form.get("description", "").strip(),
+                        registration_number,
+                        certificate_name,
                     )
                 )
                 connection.commit()
+                flash("Your NGO has been sent to the super admin for verification. You can use your account "
+                      "fully (create events, approve volunteers) after it is verified.", "info")
                 response = after_registration(connection, "ngo", cursor.lastrowid, email)
                 connection.close()
                 return response
@@ -374,9 +475,12 @@ def login():
         if role == "volunteer":
             query = "SELECT volunteer_id AS id, full_name AS name, password_hash, email_verified FROM Volunteers WHERE email = ?"
         elif role == "ngo":
-            query = "SELECT ngo_id AS id, ngo_name AS name, password_hash, email_verified FROM NGOs WHERE email = ?"
+            query = "SELECT ngo_id AS id, ngo_name AS name, password_hash, email_verified, verification_status FROM NGOs WHERE email = ?"
         elif role == "donor":
             query = "SELECT donor_id AS id, full_name AS name, password_hash, email_verified FROM Donors WHERE email = ?"
+        elif role == "admin":
+            # The super admin account is created by us (not by a registration form), so no email check.
+            query = "SELECT admin_id AS id, full_name AS name, password_hash, 1 AS email_verified FROM SuperAdmins WHERE email = ?"
         else:
             flash("Please select a role.", "error")
             return render_template("login.html", email=email, role=role)
@@ -398,6 +502,10 @@ def login():
             session["user_name"] = user["name"]
             session["role"] = role
             flash("Welcome, " + user["name"] + "!", "success")
+            if role == "ngo" and user["verification_status"] == "Pending":
+                flash("Your NGO is waiting for verification by the super admin.", "info")
+            elif role == "ngo" and user["verification_status"] == "Rejected":
+                flash("Your NGO was not verified. Open NGO Profile to see the reason and send your documents again.", "error")
             return redirect(url_for("dashboard"))
 
         # We show the same message for a wrong email and a wrong password,
@@ -721,12 +829,14 @@ PASSWORD_TABLES = {
     "volunteer": ("Volunteers", "volunteer_id"),
     "ngo": ("NGOs", "ngo_id"),
     "donor": ("Donors", "donor_id"),
+    "admin": ("SuperAdmins", "admin_id"),
 }
 
 PASSWORD_LAYOUTS = {
     "volunteer": "volunteer/layout.html",
     "ngo": "ngo/layout.html",
     "donor": "donor/layout.html",
+    "admin": "admin/layout.html",
 }
 
 
@@ -784,6 +894,8 @@ def dashboard():
         return redirect(url_for("volunteer_dashboard"))
     if session["role"] == "donor":
         return redirect(url_for("donor_dashboard"))
+    if session["role"] == "admin":
+        return redirect(url_for("admin_dashboard"))
     return redirect(url_for("ngo_dashboard"))
 
 
@@ -903,7 +1015,7 @@ def volunteer_events():
         LEFT JOIN Applications
                ON Applications.event_id = Events.event_id
               AND Applications.volunteer_id = ?
-        WHERE Events.event_date >= ?
+        WHERE Events.event_date >= ? AND NGOs.verification_status = 'Verified'
     """
     params = [volunteer_id, today]
 
@@ -948,7 +1060,7 @@ def volunteer_event_detail(event_id):
         LEFT JOIN Applications
                ON Applications.event_id = Events.event_id
               AND Applications.volunteer_id = ?
-        WHERE Events.event_id = ?
+        WHERE Events.event_id = ? AND NGOs.verification_status = 'Verified'
         """,
         (session["user_id"], event_id)
     ).fetchone()
@@ -976,7 +1088,10 @@ def apply_for_event(event_id):
         go_back_to = url_for("volunteer_event_detail", event_id=event_id)
 
     connection = get_db_connection()
-    event = connection.execute("SELECT * FROM Events WHERE event_id = ?", (event_id,)).fetchone()
+    event = connection.execute(
+        "SELECT Events.* FROM Events JOIN NGOs ON Events.ngo_id = NGOs.ngo_id "
+        "WHERE Events.event_id = ? AND NGOs.verification_status = 'Verified'", (event_id,)
+    ).fetchone()
 
     if event is None:
         connection.close()
@@ -1446,6 +1561,50 @@ def ngo_profile():
     return render_template("ngo/profile.html", ngo=ngo)
 
 
+# ---------- Send the registration documents again (after a rejection, or to fix a mistake) ----------
+
+@app.route("/ngo/verification", methods=["POST"])
+@login_required("ngo")
+def ngo_resubmit_verification():
+    ngo_id = session["user_id"]
+    connection = get_db_connection()
+    ngo = connection.execute("SELECT * FROM NGOs WHERE ngo_id = ?", (ngo_id,)).fetchone()
+
+    if ngo["verification_status"] == "Verified":
+        connection.close()
+        flash("Your NGO is already verified.", "info")
+        return redirect(url_for("ngo_profile"))
+
+    number = request.form.get("registration_number", "").strip()
+    if not is_valid_registration_number(number):
+        connection.close()
+        flash("Please enter your NGO's official registration number (5 to 30 letters, digits, spaces, - / or .).", "error")
+        return redirect(url_for("ngo_profile"))
+    if registration_number_in_use(connection, number, ngo_id):
+        connection.close()
+        flash("Another NGO already uses this registration number.", "error")
+        return redirect(url_for("ngo_profile"))
+
+    certificate_name = ngo["certificate_file"]
+    uploaded = request.files.get("certificate")
+    if uploaded is not None and uploaded.filename != "":      # a new certificate is optional here
+        certificate_name, error = save_certificate(uploaded)
+        if error:
+            connection.close()
+            flash(error, "error")
+            return redirect(url_for("ngo_profile"))
+
+    connection.execute(
+        "UPDATE NGOs SET registration_number = ?, certificate_file = ?, verification_status = 'Pending', "
+        "verification_note = NULL, verified_on = NULL WHERE ngo_id = ?",
+        (number, certificate_name, ngo_id)
+    )
+    connection.commit()
+    connection.close()
+    flash("Your documents were sent to the super admin again.", "success")
+    return redirect(url_for("ngo_profile"))
+
+
 # ============================================================
 # NGO EVENT MANAGEMENT  (Step 8)
 # Add, edit, delete and view events.
@@ -1586,6 +1745,7 @@ def ngo_events():
 
 @app.route("/ngo/events/add", methods=["GET", "POST"])
 @login_required("ngo")
+@verified_ngo_required
 def ngo_event_add():
     if request.method == "POST":
         errors, cleaned = validate_event_form(request.form)
@@ -1626,6 +1786,7 @@ def ngo_event_add():
 
 @app.route("/ngo/events/<int:event_id>/edit", methods=["GET", "POST"])
 @login_required("ngo")
+@verified_ngo_required
 def ngo_event_edit(event_id):
     connection = get_db_connection()
     event = get_my_event(connection, event_id)
@@ -1783,9 +1944,13 @@ def inject_pending_badge():
             """,
             (session["user_id"],)
         ).fetchone()[0]
+        status_row = connection.execute(
+            "SELECT verification_status FROM NGOs WHERE ngo_id = ?", (session["user_id"],)
+        ).fetchone()
         connection.close()
-        return {"pending_badge": pending_total}
-    return {"pending_badge": 0}
+        return {"pending_badge": pending_total,
+                "ngo_status": status_row["verification_status"] if status_row else "Verified"}
+    return {"pending_badge": 0, "ngo_status": "Verified"}
 
 
 # ---------- All applications for my events ----------
@@ -1892,6 +2057,7 @@ def review_redirect_url(form):
 
 @app.route("/ngo/applications/<int:application_id>/review", methods=["POST"])
 @login_required("ngo")
+@verified_ngo_required
 def review_application(application_id):
     go_back_to = review_redirect_url(request.form)
 
@@ -2082,6 +2248,7 @@ def get_event_roster(connection, event_id):
 
 @app.route("/ngo/attendance/<int:event_id>", methods=["GET", "POST"])
 @login_required("ngo")
+@verified_ngo_required
 def ngo_attendance_sheet(event_id):
     connection = get_db_connection()
     event = get_my_event(connection, event_id)         # ownership check
@@ -2278,6 +2445,155 @@ def ngo_attendance_sheet(event_id):
 
 
 # ============================================================
+# SUPER ADMIN MODULE
+# The super admin checks the registration number and certificate of every NGO and then
+# VERIFIES or REJECTS it. Only verified NGOs can create events, approve volunteers and take
+# attendance, and only their events and donation pages are shown to volunteers and donors.
+# Every page is protected with @login_required("admin").
+# ============================================================
+
+NGO_STATUSES = ("Pending", "Verified", "Rejected")
+
+
+@app.route("/admin/dashboard")
+@login_required("admin")
+def admin_dashboard():
+    connection = get_db_connection()
+    counts = {status: connection.execute(
+        "SELECT COUNT(*) FROM NGOs WHERE verification_status = ?", (status,)).fetchone()[0]
+        for status in NGO_STATUSES}
+    totals = {
+        "ngos": sum(counts.values()),
+        "volunteers": connection.execute("SELECT COUNT(*) FROM Volunteers").fetchone()[0],
+        "donors": connection.execute("SELECT COUNT(*) FROM Donors").fetchone()[0],
+    }
+    waiting = connection.execute(
+        "SELECT ngo_id, ngo_name, registration_number, city, created_at FROM NGOs "
+        "WHERE verification_status = 'Pending' ORDER BY created_at ASC, ngo_id ASC LIMIT 10"
+    ).fetchall()
+    connection.close()
+    return render_template("admin/dashboard.html", counts=counts, totals=totals, waiting=waiting)
+
+
+@app.route("/admin/ngos")
+@login_required("admin")
+def admin_ngos():
+    status = request.args.get("status", "")
+    if status not in NGO_STATUSES:
+        status = ""
+    search = request.args.get("q", "").strip()
+
+    sql = """
+        SELECT ngo_id, ngo_name, admin_name, email, city, registration_number,
+               verification_status, created_at
+        FROM NGOs WHERE 1 = 1
+    """
+    params = []
+    if status != "":
+        sql += " AND verification_status = ?"
+        params.append(status)
+    if search != "":
+        sql += (" AND (ngo_name LIKE ? OR email LIKE ? OR city LIKE ? OR registration_number LIKE ?)")
+        like_text = "%" + search + "%"
+        params.extend([like_text] * 4)
+    sql += " ORDER BY CASE verification_status WHEN 'Pending' THEN 0 ELSE 1 END, created_at DESC, ngo_id DESC"
+
+    connection = get_db_connection()
+    ngos = connection.execute(sql, params).fetchall()
+    connection.close()
+    return render_template("admin/ngos.html", ngos=ngos, status=status, search=search)
+
+
+@app.route("/admin/ngos/<int:ngo_id>")
+@login_required("admin")
+def admin_ngo_detail(ngo_id):
+    connection = get_db_connection()
+    ngo = connection.execute("SELECT * FROM NGOs WHERE ngo_id = ?", (ngo_id,)).fetchone()
+    if ngo is None:
+        connection.close()
+        flash("That NGO was not found.", "error")
+        return redirect(url_for("admin_ngos"))
+
+    # A registration number can belong to ONE real NGO. A repeat is a warning sign.
+    same_number = []
+    if ngo["registration_number"]:
+        same_number = connection.execute(
+            "SELECT ngo_id, ngo_name, verification_status FROM NGOs "
+            "WHERE UPPER(REPLACE(registration_number, ' ', '')) = ? AND ngo_id != ?",
+            (ngo["registration_number"].upper().replace(" ", ""), ngo_id)
+        ).fetchall()
+    same_name = connection.execute(
+        "SELECT ngo_id, ngo_name, verification_status FROM NGOs "
+        "WHERE LOWER(TRIM(ngo_name)) = ? AND ngo_id != ?", (ngo["ngo_name"].strip().lower(), ngo_id)
+    ).fetchall()
+
+    activity = {
+        "events": connection.execute("SELECT COUNT(*) FROM Events WHERE ngo_id = ?", (ngo_id,)).fetchone()[0],
+        "donations": connection.execute("SELECT COUNT(*) FROM Donations WHERE ngo_id = ?", (ngo_id,)).fetchone()[0],
+    }
+    connection.close()
+    return render_template("admin/ngo_detail.html", ngo=ngo, same_number=same_number,
+                           same_name=same_name, activity=activity)
+
+
+@app.route("/admin/ngos/<int:ngo_id>/decision", methods=["POST"])
+@login_required("admin")
+def admin_ngo_decision(ngo_id):
+    decision = request.form.get("decision", "")
+    note = request.form.get("note", "").strip()
+    go_back = url_for("admin_ngo_detail", ngo_id=ngo_id)
+
+    if decision not in ("verify", "reject"):
+        flash("Unknown decision.", "error")
+        return redirect(go_back)
+    if decision == "reject" and len(note) < 5:
+        flash("Please write the reason for rejecting (at least 5 characters). The NGO will see it.", "error")
+        return redirect(go_back)
+    if len(note) > 300:
+        flash("The note can have at most 300 characters.", "error")
+        return redirect(go_back)
+
+    connection = get_db_connection()
+    ngo = connection.execute("SELECT ngo_name FROM NGOs WHERE ngo_id = ?", (ngo_id,)).fetchone()
+    if ngo is None:
+        connection.close()
+        flash("That NGO was not found.", "error")
+        return redirect(url_for("admin_ngos"))
+
+    new_status = "Verified" if decision == "verify" else "Rejected"
+    connection.execute(
+        "UPDATE NGOs SET verification_status = ?, verification_note = ?, verified_on = CURRENT_TIMESTAMP "
+        "WHERE ngo_id = ?",
+        (new_status, note, ngo_id)
+    )
+    connection.commit()
+    connection.close()
+    flash(ngo["ngo_name"] + " is now " + new_status + ".", "success")
+    return redirect(go_back)
+
+
+@app.route("/certificate/<int:ngo_id>")
+@login_required(None)
+def ngo_certificate(ngo_id):
+    """Only the super admin, or the NGO that uploaded it, can open a certificate."""
+    allowed = session.get("role") == "admin" or (session.get("role") == "ngo" and session.get("user_id") == ngo_id)
+    if not allowed:
+        abort(403)
+    connection = get_db_connection()
+    row = connection.execute("SELECT certificate_file FROM NGOs WHERE ngo_id = ?", (ngo_id,)).fetchone()
+    connection.close()
+    if row is None or not row["certificate_file"]:
+        abort(404)
+    return send_from_directory(CERTIFICATE_FOLDER, row["certificate_file"])
+
+
+@app.errorhandler(413)
+def file_too_big(error):
+    flash("The file you sent is too big (maximum 2 MB).", "error")
+    return redirect(request.referrer or url_for("home"))
+
+
+# ============================================================
 # DONOR MODULE
 # Every donor page is protected with @login_required("donor").
 # Every query uses session["user_id"], so a donor only sees his or her OWN donations.
@@ -2360,7 +2676,7 @@ def donor_ngos():
                (SELECT COALESCE(SUM(amount), 0) FROM Donations
                 WHERE Donations.ngo_id = NGOs.ngo_id AND Donations.donor_id = ?) AS my_total
         FROM NGOs
-        WHERE 1 = 1
+        WHERE NGOs.verification_status = 'Verified'
     """
     values = [donor_id]
     if search != "":
@@ -2380,7 +2696,7 @@ def donor_ngos():
 def donor_donate(ngo_id):
     connection = get_db_connection()
     ngo = connection.execute(
-        "SELECT ngo_id, ngo_name, city, description FROM NGOs WHERE ngo_id = ?", (ngo_id,)
+        "SELECT ngo_id, ngo_name, city, description FROM NGOs WHERE ngo_id = ? AND verification_status = 'Verified'", (ngo_id,)
     ).fetchone()
 
     if ngo is None:

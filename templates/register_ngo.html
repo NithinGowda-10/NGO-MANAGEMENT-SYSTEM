@@ -8,7 +8,7 @@
         <h1>Register Your NGO 🏢</h1>
         <p class="auth-subtitle">Find dedicated volunteers for your events</p>
 
-        <form method="POST" action="{{ url_for('register_ngo') }}" id="registerForm">
+        <form method="POST" action="{{ url_for('register_ngo') }}" id="registerForm" enctype="multipart/form-data">
 
             <div class="form-row">
                 <div class="form-group">
@@ -36,6 +36,19 @@
                 <label for="city">City</label>
                 <input type="text" id="city" name="city" value="{{ form.get('city', '') }}">
             </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="registration_number">Registration Number * (official, for verification)</label>
+                    <input type="text" id="registration_number" name="registration_number"
+                           value="{{ form.get('registration_number', '') }}" maxlength="30" required>
+                </div>
+                <div class="form-group">
+                    <label for="certificate">Registration Certificate * (PDF, PNG or JPG, max 2 MB)</label>
+                    <input type="file" id="certificate" name="certificate" accept=".pdf,.png,.jpg,.jpeg" required>
+                </div>
+            </div>
+            <p class="muted sheet-help">The super admin checks these before your NGO can create events and receive volunteers.</p>
 
             <div class="form-group">
                 <label for="description">About your NGO</label>

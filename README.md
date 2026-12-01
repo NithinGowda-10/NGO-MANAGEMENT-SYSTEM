@@ -13,7 +13,7 @@ Donors register, choose an NGO, donate and track their giving.
 ngo_management_system/
 ├── app.py              all routes (pages + logic)
 ├── database.py         connection, 5 tables, sample data
-├── test_app.py         automatic tests (241 checks)
+├── test_app.py         automatic tests (285 checks)
 ├── requirements.txt    Flask, Werkzeug
 ├── README.md           this file
 ├── TESTING.md          test cases for the review
@@ -45,6 +45,7 @@ with sample data the first time. To reset everything, stop the server, delete
 | NGO Admin | hope@example.com | hope123 |
 | Volunteer | volunteer@example.com | vol123 |
 | Donor | donor@example.com | donor123 |
+| Super Admin | admin@example.com | admin123 |
 
 ## Run the automatic tests
 
@@ -63,6 +64,23 @@ Volunteer registers -> logs in -> browses events -> applies -> NGO admin logs in
 Donor workflow: donor registers -> logs in -> chooses an NGO -> donates -> the
 donor dashboard and the NGO's Donations page both update. (A donation is only
 recorded; no real payment gateway is connected, so no money moves.)
+
+## Super admin (NGO verification)
+
+* The **super admin** checks that every NGO is genuine. Log in with role **Super Admin**
+  (demo: `admin@example.com` / `admin123`; change the password from the sidebar).
+  For a real site set `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` before the first start.
+* An NGO now registers with its **official registration number** and a **certificate** (PDF, PNG or JPG, max 2 MB).
+  The file is checked (type, size and real file content) and saved in `uploads/certificates/`,
+  outside the public `static` folder. Only the super admin and that NGO can open it.
+* New NGOs start as **Pending**. The super admin opens the NGO (**NGO Verification**), looks at the
+  certificate, and clicks **Verify** or **Reject** (a rejection needs a reason, which the NGO sees).
+  The page warns if another NGO uses the same registration number or name.
+  A verified NGO can also be revoked later.
+* Until an NGO is **Verified** it can log in, edit its profile and send its documents again, but it
+  **cannot** create or edit events, approve volunteers or use the Entry/Exit desk. Its events are hidden from
+  volunteers and its donation page is hidden from donors. Rejecting a verified NGO hides it again.
+* When an old `ngo.db` is upgraded, the NGOs already in it are marked **Verified**, so nobody is locked out.
 
 ## Volunteer ID attendance (entry / exit)
 
@@ -84,7 +102,9 @@ recorded; no real payment gateway is connected, so no money moves.)
 
 8 tables: Volunteers, NGOs, Events, Applications, Attendance, Donors, Donations, EmailCodes.
 Volunteers, NGOs and Donors also have an `email_verified` column. Volunteers have a unique
-`volunteer_code`, and Attendance has `check_in_time` and `check_out_time`.
+`volunteer_code`, and Attendance has `check_in_time` and `check_out_time`. NGOs have
+`registration_number`, `certificate_file` and `verification_status` (Pending / Verified / Rejected),
+and the `SuperAdmins` table holds the super admin login.
 If you already have an `ngo.db`, just run the app again: the new tables and columns
 and the demo donor are added automatically and your data is kept. Accounts that
 already exist are marked as verified, so nobody is locked out.

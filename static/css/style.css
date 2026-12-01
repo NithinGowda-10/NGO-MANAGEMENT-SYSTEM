@@ -1433,3 +1433,14 @@ a.reminder-link:hover { background: #fff3cd; }
     border-radius: 10px;
 }
 .desk-input:focus { outline: none; border-color: var(--green-medium); }
+
+
+/* ---------- Super admin / NGO verification ---------- */
+.status-verified { background: #d4edda; color: #1b5e20; }
+.warning-box { background: #fff3cd; border-left: 4px solid #e0a800; color: #6b5300; }
+.warning-box a { color: #6b5300; font-weight: 700; text-decoration: underline; }
+.detail-table th { width: 220px; text-align: left; vertical-align: top; color: var(--grey-text, #555); }
+.detail-table td { vertical-align: top; }
+.verification-panel { margin-bottom: 20px; }
+.role-options { flex-wrap: wrap; }
+.role-options .role-box { min-width: 120px; }

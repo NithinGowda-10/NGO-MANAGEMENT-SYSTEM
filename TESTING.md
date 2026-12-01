@@ -1,8 +1,8 @@
 # Testing - NGO Management System
 
-**Method:** (1) automatic tests with `python test_app.py` (241 test cases,
+**Method:** (1) automatic tests with `python test_app.py` (285 test cases,
 temporary database), and (2) manual testing in the browser using the steps
-below. **Result: 241 of 241 automatic tests passed.**
+below. **Result: 285 of 285 automatic tests passed.**
 
 ## Test summary
 
@@ -21,7 +21,8 @@ below. **Result: 241 of 241 automatic tests passed.**
 | K | Donor module (register, login, donate, dashboard, NGO side) | 27 | Pass |
 | L | Change password (all three roles) | 18 | Pass |
 | M | Email verification and forgot password | 64 | Pass |
-| | **Total** | **241** | **241 Pass, 0 Fail** |
+| N | Super admin and NGO verification | 44 | Pass |
+| | **Total** | **285** | **285 Pass, 0 Fail** |
 
 The full list (ID, description, PASS/FAIL) is in `test_report.txt` after running the tests.
 
@@ -73,3 +74,6 @@ The full list (ID, description, PASS/FAIL) is in `test_report.txt` after running
 10. Click Change Password in the sidebar (any role). Try a wrong current password, then a valid change; log out and log in with the new password.
 11. Register a new volunteer: copy the 6-digit code from the terminal, verify the email, then log in. Try Forgot password on the login page.
 12. Log out and try to open a dashboard URL directly: you are sent to login.
+13. Register a new NGO with a registration number and a PDF certificate. Log in as that NGO: a "Waiting for verification" banner shows and Add Event is blocked.
+14. Log in with role Super Admin (`admin@example.com` / `admin123`): NGO Verification, open the NGO, open the certificate, click Verify. The NGO can now create events and they appear for volunteers.
+15. Reject an NGO without a reason (refused), then with a reason. Log in as the NGO: the reason is shown on NGO Profile and the documents can be sent again.

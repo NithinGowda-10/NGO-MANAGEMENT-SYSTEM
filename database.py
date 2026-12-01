@@ -65,6 +65,20 @@ def init_db():
         phone          TEXT,
         city           TEXT,
         description    TEXT,
+        registration_number  TEXT,            -- the NGO's official registration number
+        certificate_file     TEXT,            -- uploaded registration certificate (file name)
+        verification_status  TEXT NOT NULL DEFAULT 'Pending',   -- Pending / Verified / Rejected
+        verification_note    TEXT,            -- the super admin's reason (shown to the NGO)
+        verified_on          TEXT,            -- when the super admin took the decision
+        created_at     TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
+    -- Super admin: the person who checks that an NGO is genuine before it can work on the site.
+    CREATE TABLE IF NOT EXISTS SuperAdmins (
+        admin_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+        full_name      TEXT NOT NULL,
+        email          TEXT NOT NULL UNIQUE,
+        password_hash  TEXT NOT NULL,
         created_at     TEXT DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -162,6 +176,7 @@ def init_db():
 
     add_email_verified_columns(connection)
     add_volunteer_id_and_check_times(connection)
+    add_ngo_verification_columns(connection)
 
     connection.commit()
     connection.close()
@@ -206,6 +221,53 @@ def add_volunteer_id_and_check_times(connection):
     connection.execute(
         "CREATE UNIQUE INDEX IF NOT EXISTS idx_volunteers_code ON Volunteers (volunteer_code)"
     )
+
+
+def add_ngo_verification_columns(connection):
+    """
+    Upgrade an OLD ngo.db to the super-admin verification system (safe to run every time).
+    NGOs that already exist are marked Verified, so nobody is locked out by the upgrade.
+    Only NGOs that register AFTER the upgrade have to wait for the super admin.
+    """
+    columns = [row["name"] for row in connection.execute("PRAGMA table_info(NGOs)").fetchall()]
+    first_time = "verification_status" not in columns
+
+    if "registration_number" not in columns:
+        connection.execute("ALTER TABLE NGOs ADD COLUMN registration_number TEXT")
+    if "certificate_file" not in columns:
+        connection.execute("ALTER TABLE NGOs ADD COLUMN certificate_file TEXT")
+    if "verification_status" not in columns:
+        connection.execute("ALTER TABLE NGOs ADD COLUMN verification_status TEXT NOT NULL DEFAULT 'Pending'")
+    if "verification_note" not in columns:
+        connection.execute("ALTER TABLE NGOs ADD COLUMN verification_note TEXT")
+    if "verified_on" not in columns:
+        connection.execute("ALTER TABLE NGOs ADD COLUMN verified_on TEXT")
+
+    if first_time:
+        connection.execute(
+            "UPDATE NGOs SET verification_status = 'Verified', "
+            "verification_note = 'Existing NGO (verified automatically when the system was upgraded)', "
+            "verified_on = CURRENT_TIMESTAMP"
+        )
+
+
+def seed_super_admin():
+    """
+    Make sure one super admin exists.
+    Default login:  admin@example.com / admin123   (change it from the Change Password page!)
+    For a real site set the environment variables SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD
+    BEFORE the first start and they are used instead of the defaults.
+    """
+    connection = get_db_connection()
+    if connection.execute("SELECT COUNT(*) FROM SuperAdmins").fetchone()[0] == 0:
+        connection.execute(
+            "INSERT INTO SuperAdmins (full_name, email, password_hash) VALUES (?, ?, ?)",
+            ("Super Admin",
+             os.environ.get("SUPER_ADMIN_EMAIL", "admin@example.com").strip().lower(),
+             generate_password_hash(os.environ.get("SUPER_ADMIN_PASSWORD", "admin123")))
+        )
+        connection.commit()
+    connection.close()
 
 
 # Letters and digits that are easy to read aloud and type (no 0/O, 1/I/L confusion).
@@ -333,6 +395,11 @@ def seed_sample_data():
     # The demo accounts are already verified (they have no real inbox to check).
     connection.execute("UPDATE NGOs SET email_verified = 1")
     connection.execute("UPDATE Volunteers SET email_verified = 1")
+    # The demo NGOs are already verified by the (imaginary) super admin.
+    connection.execute(
+        "UPDATE NGOs SET verification_status = 'Verified', verified_on = CURRENT_TIMESTAMP, "
+        "verification_note = 'Demo NGO', registration_number = 'DEMO-REG-' || ngo_id"
+    )
     assign_missing_volunteer_codes(connection)
     connection.commit()
     connection.close()

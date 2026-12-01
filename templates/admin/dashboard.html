@@ -1,0 +1,56 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}Super Admin - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header">
+    <h1>Super Admin Dashboard 🛡️</h1>
+    <p>Check that every NGO is genuine before it can create events, approve volunteers and receive donations.</p>
+</div>
+
+{% if counts["Pending"] > 0 %}
+<p class="reminder">⏳ <strong>{{ counts["Pending"] }}</strong> NGO{{ 's are' if counts["Pending"] != 1 else ' is' }} waiting for verification.
+   <a href="{{ url_for('admin_ngos', status='Pending') }}">Review now →</a></p>
+{% endif %}
+
+<div class="stat-cards">
+    <div class="stat-card"><div class="stat-icon">⏳</div>
+        <div><span class="stat-value">{{ counts["Pending"] }}</span><span class="stat-label">Waiting for verification</span></div></div>
+    <div class="stat-card"><div class="stat-icon">✅</div>
+        <div><span class="stat-value">{{ counts["Verified"] }}</span><span class="stat-label">Verified NGOs</span></div></div>
+    <div class="stat-card"><div class="stat-icon">⛔</div>
+        <div><span class="stat-value">{{ counts["Rejected"] }}</span><span class="stat-label">Rejected NGOs</span></div></div>
+    <div class="stat-card"><div class="stat-icon">🙋</div>
+        <div><span class="stat-value">{{ totals["volunteers"] }}</span><span class="stat-label">Volunteers</span></div></div>
+</div>
+
+<div class="panel">
+    <div class="panel-title">
+        <h2>Waiting for verification</h2>
+        <a href="{{ url_for('admin_ngos') }}" class="btn btn-outline btn-small">All NGOs</a>
+    </div>
+
+    {% if waiting %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>NGO</th><th>Registration No.</th><th>City</th><th>Registered on</th><th></th></tr></thead>
+            <tbody>
+                {% for ngo in waiting %}
+                <tr>
+                    <td><strong>{{ ngo["ngo_name"] }}</strong></td>
+                    <td><code class="vol-code">{{ ngo["registration_number"] or "-" }}</code></td>
+                    <td>{{ ngo["city"] or "-" }}</td>
+                    <td>{{ ngo["created_at"][:10]|pretty_date }}</td>
+                    <td><a href="{{ url_for('admin_ngo_detail', ngo_id=ngo['ngo_id']) }}" class="btn btn-primary btn-small">Review</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty-note">No NGO is waiting. All caught up! 🎉</p>
+    {% endif %}
+</div>
+
+{% endblock %}

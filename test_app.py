@@ -13,6 +13,7 @@ What it does:
     called test_report.txt is written (you can show it in your review).
 """
 
+import io
 import os
 import sys
 import tempfile
@@ -33,6 +34,7 @@ app.config["TESTING"] = True
 app.config["REQUIRE_EMAIL_VERIFICATION"] = False
 
 import app as app_module  # noqa: E402  (the module, so we can replace send_email in group M)
+app_module.CERTIFICATE_FOLDER = os.path.join(temp_folder, "certificates")   # test certificates go to the temp folder, not your project
 import re  # noqa: E402
 from datetime import datetime, timedelta  # noqa: E402
 
@@ -132,22 +134,29 @@ for number, (label, change) in enumerate([
     after = db_one("SELECT COUNT(*) AS n FROM Volunteers")["n"]
     check("TC-B%02d" % number, "Volunteer registration rejected: " + label, before == after)
 
-good_ngo = {"ngo_name": "Test NGO", "admin_name": "Test Admin", "email": "tngo@test.com",
+PDF_BYTES = b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n"
+
+def ngo_form(**changes):
+    """A valid NGO registration form (with a tiny real PDF as the certificate). A new file stream every time."""
+    form = {"ngo_name": "Test NGO", "admin_name": "Test Admin", "email": "tngo@test.com",
             "phone": "9123456780", "city": "Mysuru", "description": "We help.",
-            "password": "secret1", "confirm_password": "secret1"}
-guest.post("/register-ngo", data=good_ngo, follow_redirects=True)
+            "registration_number": "KA/2020/12345",
+            "password": "secret1", "confirm_password": "secret1",
+            "certificate": (io.BytesIO(PDF_BYTES), "certificate.pdf")}
+    form.update(changes)
+    return form
+
+guest.post("/register-ngo", data=ngo_form(), content_type="multipart/form-data", follow_redirects=True)
 check("TC-B10", "NGO admin can register with valid details",
       db_one("SELECT * FROM NGOs WHERE email=?", ("tngo@test.com",)) is not None)
 
 before = db_one("SELECT COUNT(*) AS n FROM NGOs")["n"]
-guest.post("/register-ngo", data=good_ngo, follow_redirects=True)
+guest.post("/register-ngo", data=ngo_form(registration_number="KA/2021/99999"), content_type="multipart/form-data", follow_redirects=True)
 check("TC-B11", "Duplicate NGO email is rejected",
       before == db_one("SELECT COUNT(*) AS n FROM NGOs")["n"])
 
-data = dict(good_ngo)
-data.update({"email": "x@test.com", "ngo_name": ""})
 before = db_one("SELECT COUNT(*) AS n FROM NGOs")["n"]
-guest.post("/register-ngo", data=data, follow_redirects=True)
+guest.post("/register-ngo", data=ngo_form(email="x@test.com", ngo_name=""), content_type="multipart/form-data", follow_redirects=True)
 check("TC-B12", "NGO registration without NGO name is rejected",
       before == db_one("SELECT COUNT(*) AS n FROM NGOs")["n"])
 
@@ -750,7 +759,7 @@ print("\n--- L. CHANGE PASSWORD (all three roles) ---")
 check("TC-L01", "Not-logged-in user is sent to login from the change-password page",
       guest.get("/change-password").status_code == 302 and "/login" in guest.get("/change-password").headers["Location"])
 
-guest.post("/register-ngo", data=dict(good_ngo, email="pw_ngo@test.com", ngo_name="Password NGO"), follow_redirects=True)
+guest.post("/register-ngo", data=ngo_form(email="pw_ngo@test.com", ngo_name="Password NGO", registration_number="KA/PW/22222"), follow_redirects=True)
 guest.post("/register-donor", data=dict(donor_data, email="pw_donor@test.com"), follow_redirects=True)
 guest.post("/register-volunteer", data=dict(good_volunteer, email="pw_vol@test.com"), follow_redirects=True)
 accounts = [("volunteer", "pw_vol@test.com", "Volunteers"), ("ngo", "pw_ngo@test.com", "NGOs"),
@@ -845,7 +854,7 @@ def verified(table, email):
 # --- the whole verify flow, for each of the 3 roles ---
 role_setups = [
     ("volunteer", "/register-volunteer", dict(good_volunteer, email="m_vol@test.com"), "Volunteers", "volunteer_id"),
-    ("ngo", "/register-ngo", dict(good_ngo, email="m_ngo@test.com", ngo_name="Verify NGO"), "NGOs", "ngo_id"),
+    ("ngo", "/register-ngo", ngo_form(email="m_ngo@test.com", ngo_name="Verify NGO", registration_number="KA/VF/33333"), "NGOs", "ngo_id"),
     ("donor", "/register-donor", dict(donor_data, email="m_donor@test.com"), "Donors", "donor_id"),
 ]
 
@@ -1028,6 +1037,202 @@ check("TC-M31", "A broken SMTP setup makes send_email return False instead of cr
 check("TC-M32", "Foreign key check still clean and EmailCodes table exists",
       len(db_all("PRAGMA foreign_key_check")) == 0
       and db_one("SELECT name FROM sqlite_master WHERE name='EmailCodes'") is not None)
+
+# ============================================================
+print("\n--- N. SUPER ADMIN AND NGO VERIFICATION ---")
+# ============================================================
+import app as _app_module
+
+def post_ngo(**changes):
+    b = new_browser()
+    r = b.post("/register-ngo", data=ngo_form(**changes), content_type="multipart/form-data", follow_redirects=True)
+    return b, r
+
+# ---- registration needs a registration number and a real certificate ----
+tngo = db_one("SELECT * FROM NGOs WHERE email='tngo@test.com'")
+check("TC-N01", "New NGO starts as Pending with its registration number and certificate saved",
+      tngo["verification_status"] == "Pending" and tngo["registration_number"] == "KA/2020/12345"
+      and tngo["certificate_file"] and os.path.exists(os.path.join(_app_module.CERTIFICATE_FOLDER, tngo["certificate_file"])))
+
+before = db_one("SELECT COUNT(*) AS n FROM NGOs")["n"]
+post_ngo(email="n2@test.com", registration_number="")
+post_ngo(email="n3@test.com", registration_number="ab")
+post_ngo(email="n4@test.com", registration_number="KA/2020/12345")                       # already used
+post_ngo(email="n5@test.com", registration_number="ka/2020/ 12345")                      # same number, other spelling
+post_ngo(email="n6@test.com", registration_number="KA/2022/00001", certificate=(io.BytesIO(b""), ""))   # no file
+post_ngo(email="n7@test.com", registration_number="KA/2022/00002", certificate=(io.BytesIO(PDF_BYTES), "cert.exe"))
+post_ngo(email="n8@test.com", registration_number="KA/2022/00003", certificate=(io.BytesIO(b"not a pdf at all"), "cert.pdf"))
+post_ngo(email="n9@test.com", registration_number="KA/2022/00004", certificate=(io.BytesIO(PDF_BYTES + b"0" * (2 * 1024 * 1024)), "big.pdf"))
+check("TC-N02", "Registration refused: no number, too short, repeated number, no file, wrong type, fake PDF, too big",
+      before == db_one("SELECT COUNT(*) AS n FROM NGOs")["n"])
+
+# ---- super admin login ----
+admin = new_browser()
+r = login(admin, "admin@example.com", "admin123", "admin")
+check("TC-N03", "Super admin can log in and sees the admin dashboard", "Super Admin Dashboard" in text(r))
+r = login(new_browser(), "admin@example.com", "admin123", "ngo")
+check("TC-N04", "Super admin email does not work in another role", "Invalid email" in text(r))
+r = login(new_browser(), "admin@example.com", "wrong", "admin")
+check("TC-N05", "Wrong super admin password is rejected", "Invalid email" in text(r))
+check("TC-N06", "Dashboard shows the waiting NGO", "Test NGO" in text(admin.get("/admin/dashboard")))
+admin_pages = ["/admin/dashboard", "/admin/ngos", "/admin/ngos/%d" % tngo["ngo_id"], "/certificate/%d" % tngo["ngo_id"]]
+
+# ---- nobody else can open admin pages ----
+guest_blocked = all(new_browser().get(p).status_code == 302 for p in admin_pages)
+vol_blocked = all(vol.get(p).status_code in (302, 403) for p in admin_pages)
+ngo_blocked = all(ngo.get(p).status_code == 302 for p in admin_pages[:3])
+check("TC-N07", "Guests, volunteers and NGOs cannot open super admin pages", guest_blocked and vol_blocked and ngo_blocked)
+vol.post("/admin/ngos/%d/decision" % tngo["ngo_id"], data={"decision": "verify"})
+ngo.post("/admin/ngos/%d/decision" % tngo["ngo_id"], data={"decision": "verify"})
+check("TC-N08", "A volunteer or NGO cannot verify an NGO",
+      db_one("SELECT verification_status FROM NGOs WHERE ngo_id=?", (tngo["ngo_id"],))["verification_status"] == "Pending")
+r = admin.get("/ngo/dashboard", follow_redirects=True)
+check("TC-N09", "Super admin cannot open NGO pages", "Super Admin Dashboard" in text(r))
+
+# ---- certificate access ----
+r = admin.get("/certificate/%d" % tngo["ngo_id"])
+check("TC-N10", "Super admin can open the certificate", r.status_code == 200 and r.data.startswith(b"%PDF"))
+tb = new_browser()
+login(tb, "tngo@test.com", "secret1", "ngo")
+check("TC-N11", "The NGO can open its own certificate", tb.get("/certificate/%d" % tngo["ngo_id"]).status_code == 200)
+check("TC-N12", "Another NGO cannot open the certificate", other_ngo.get("/certificate/%d" % tngo["ngo_id"]).status_code == 403)
+check("TC-N13", "Certificates are not reachable as public static files",
+      new_browser().get("/static/" + tngo["certificate_file"]).status_code == 404
+      and new_browser().get("/uploads/certificates/" + tngo["certificate_file"]).status_code == 404)
+
+# ---- a Pending NGO is restricted ----
+r = tb.get("/ngo/dashboard")
+check("TC-N14", "Pending NGO sees the 'waiting for verification' banner", "Waiting for verification" in text(r))
+before = db_one("SELECT COUNT(*) AS n FROM Events")["n"]
+r = tb.post("/ngo/events/add", data=event_data(title="Pending NGO Event"), follow_redirects=True)
+check("TC-N15", "Pending NGO cannot create events", before == db_one("SELECT COUNT(*) AS n FROM Events")["n"]
+      and "must be verified" in text(r))
+check("TC-N16", "Pending NGO cannot open the add-event page", "must be verified" in text(tb.get("/ngo/events/add", follow_redirects=True)))
+# an application of some OTHER NGO's event (made fresh, so the test does not depend on earlier groups)
+connection = database.get_db_connection()
+other_event = connection.execute("SELECT event_id FROM Events WHERE ngo_id != ? LIMIT 1", (tngo["ngo_id"],)).fetchone()["event_id"]
+other_volunteer = connection.execute("SELECT volunteer_id FROM Volunteers LIMIT 1").fetchone()["volunteer_id"]
+connection.execute("DELETE FROM Applications WHERE volunteer_id=? AND event_id=?", (other_volunteer, other_event))
+cursor = connection.execute("INSERT INTO Applications (volunteer_id, event_id, status) VALUES (?, ?, 'Pending')", (other_volunteer, other_event))
+pending_app = cursor.lastrowid
+connection.commit()
+connection.close()
+tb.post("/ngo/applications/%d/review" % pending_app, data={"decision": "approve"})
+check("TC-N17", "Pending NGO cannot review applications",
+      db_one("SELECT status FROM Applications WHERE application_id=?", (pending_app,))["status"] == "Pending")
+check("TC-N18", "Pending NGO is not listed for donors", "Test NGO" not in text(donor.get("/donor/ngos")))
+
+# ---- Pending NGO's events are hidden from volunteers ----
+connection = database.get_db_connection()
+cursor = connection.execute("INSERT INTO Events (ngo_id, title, description, event_date, location, volunteers_required, duration_hours, category) "
+                            "VALUES (?, 'Hidden Event', 'x', ?, 'Somewhere', 3, 2, 'Other')",
+                            (tngo["ngo_id"], (date.today() + timedelta(days=10)).isoformat()))
+hidden_event = cursor.lastrowid
+connection.commit()
+connection.close()
+check("TC-N19", "Events of an unverified NGO are not on the public events page",
+      "Hidden Event" not in text(new_browser().get("/events")))
+check("TC-N20", "...nor on the volunteer event list or detail page, and cannot be applied for",
+      "Hidden Event" not in text(vol.get("/volunteer/events"))
+      and "Hidden Event" not in text(vol.get("/volunteer/events/%d" % hidden_event, follow_redirects=True)))
+vol.post("/volunteer/events/%d/apply" % hidden_event, follow_redirects=True)
+check("TC-N21", "A volunteer cannot apply to an unverified NGO's event",
+      db_one("SELECT 1 FROM Applications WHERE event_id=?", (hidden_event,)) is None)
+
+# ---- decisions ----
+r = admin.get("/admin/ngos/%d" % tngo["ngo_id"])
+check("TC-N22", "Detail page shows the registration number and certificate link",
+      "KA/2020/12345" in text(r) and "/certificate/%d" % tngo["ngo_id"] in text(r))
+r = admin.post("/admin/ngos/%d/decision" % tngo["ngo_id"], data={"decision": "reject", "note": ""}, follow_redirects=True)
+check("TC-N23", "Rejecting needs a reason", db_one("SELECT verification_status FROM NGOs WHERE ngo_id=?", (tngo["ngo_id"],))["verification_status"] == "Pending"
+      and "reason" in text(r))
+admin.post("/admin/ngos/%d/decision" % tngo["ngo_id"], data={"decision": "bogus"}, follow_redirects=True)
+check("TC-N24", "An unknown decision is refused", db_one("SELECT verification_status FROM NGOs WHERE ngo_id=?", (tngo["ngo_id"],))["verification_status"] == "Pending")
+admin.post("/admin/ngos/%d/decision" % tngo["ngo_id"], data={"decision": "reject", "note": "Certificate is blurry"}, follow_redirects=True)
+row = db_one("SELECT * FROM NGOs WHERE ngo_id=?", (tngo["ngo_id"],))
+check("TC-N25", "Super admin can reject with a reason", row["verification_status"] == "Rejected" and row["verification_note"] == "Certificate is blurry")
+r = tb.get("/ngo/profile")
+check("TC-N26", "The rejected NGO sees the reason on its profile", "Certificate is blurry" in text(r) and "not verified" in text(r))
+
+# ---- resubmit ----
+tb.post("/ngo/verification", data={"registration_number": "KA/2020/12345", "certificate": (io.BytesIO(PDF_BYTES), "new.pdf")},
+        content_type="multipart/form-data", follow_redirects=True)
+row = db_one("SELECT * FROM NGOs WHERE ngo_id=?", (tngo["ngo_id"],))
+check("TC-N27", "NGO can send documents again; status goes back to Pending and the old reason is cleared",
+      row["verification_status"] == "Pending" and row["verification_note"] is None and row["certificate_file"] != tngo["certificate_file"])
+tb.post("/ngo/verification", data={"registration_number": "DEMO-REG-1"}, content_type="multipart/form-data", follow_redirects=True)
+check("TC-N28", "Re-submitting with a number used by another NGO is refused",
+      db_one("SELECT registration_number FROM NGOs WHERE ngo_id=?", (tngo["ngo_id"],))["registration_number"] == "KA/2020/12345")
+
+# ---- verify ----
+admin.post("/admin/ngos/%d/decision" % tngo["ngo_id"], data={"decision": "verify", "note": ""}, follow_redirects=True)
+row = db_one("SELECT * FROM NGOs WHERE ngo_id=?", (tngo["ngo_id"],))
+check("TC-N29", "Super admin can verify an NGO", row["verification_status"] == "Verified" and row["verified_on"])
+r = tb.get("/ngo/dashboard")
+check("TC-N30", "Verified NGO no longer sees the banner", "Waiting for verification" not in text(r) and "not verified" not in text(r))
+r = tb.post("/ngo/events/add", data=event_data(title="Verified NGO Event"), follow_redirects=True)
+check("TC-N31", "Verified NGO can create events", db_one("SELECT 1 FROM Events WHERE title='Verified NGO Event'") is not None)
+check("TC-N32", "Events of a verified NGO are public",
+      "Hidden Event" in text(new_browser().get("/events")) and "Verified NGO Event" in text(new_browser().get("/events")))
+vol.post("/volunteer/events/%d/apply" % hidden_event, follow_redirects=True)
+check("TC-N33", "Volunteers can now apply", db_one("SELECT 1 FROM Applications WHERE event_id=?", (hidden_event,)) is not None)
+tb.post("/ngo/verification", data={"registration_number": "KA/2099/1111"}, content_type="multipart/form-data", follow_redirects=True)
+check("TC-N34", "A verified NGO cannot change its registration number by re-submitting",
+      db_one("SELECT registration_number FROM NGOs WHERE ngo_id=?", (tngo["ngo_id"],))["registration_number"] == "KA/2020/12345")
+
+# ---- revoke ----
+admin.post("/admin/ngos/%d/decision" % tngo["ngo_id"], data={"decision": "reject", "note": "Found to be fake"}, follow_redirects=True)
+check("TC-N35", "A verified NGO can be revoked", db_one("SELECT verification_status FROM NGOs WHERE ngo_id=?", (tngo["ngo_id"],))["verification_status"] == "Rejected")
+check("TC-N36", "A revoked NGO's events disappear from the public page again", "Hidden Event" not in text(new_browser().get("/events")))
+r = tb.get("/ngo/attendance", follow_redirects=True)
+before = db_one("SELECT COUNT(*) AS n FROM Attendance")["n"]
+tb.post("/ngo/attendance/%d" % today_id, data={"action": "check_in", "volunteer_code": vol_code}, follow_redirects=True)
+check("TC-N37", "A revoked NGO cannot use the Entry/Exit desk", before == db_one("SELECT COUNT(*) AS n FROM Attendance")["n"])
+
+# ---- list, search, duplicate warnings ----
+r = admin.get("/admin/ngos?status=Rejected&q=Test")
+check("TC-N38", "Admin NGO list filters by status and search", "Test NGO" in text(r) and "Green Earth" not in text(r))
+r = admin.get("/admin/ngos?status=Verified")
+check("TC-N39", "Verified filter lists the demo NGOs", "Verified" in text(r) and "Test NGO" not in text(r))
+connection = database.get_db_connection()
+connection.execute("UPDATE NGOs SET registration_number='KA/2020/12345' WHERE ngo_id=(SELECT ngo_id FROM NGOs WHERE email='hope@example.com')")
+connection.commit()
+connection.close()
+check("TC-N40", "Detail page warns when another NGO has the same registration number", "Warning" in text(admin.get("/admin/ngos/%d" % tngo["ngo_id"])))
+connection = database.get_db_connection()
+connection.execute("UPDATE NGOs SET registration_number='DEMO-REG-2' WHERE email='hope@example.com'")
+connection.commit()
+connection.close()
+
+# ---- change password for super admin; public numbers ----
+r = admin.get("/change-password")
+check("TC-N41", "Super admin change-password page opens with the admin sidebar", r.status_code == 200 and "NGO Verification" in text(r))
+admin.post("/change-password", data={"current_password": "admin123", "new_password": "newadmin1", "confirm_password": "newadmin1"}, follow_redirects=True)
+check("TC-N42", "After the change the old super admin password no longer works",
+      "Invalid email" in text(login(new_browser(), "admin@example.com", "admin123", "admin")))
+r = login(new_browser(), "admin@example.com", "newadmin1", "admin")
+check("TC-N43", "Login works with the new super admin password", "Super Admin Dashboard" in text(r))
+admin.post("/change-password", data={"current_password": "newadmin1", "new_password": "admin123", "confirm_password": "admin123"}, follow_redirects=True)
+
+# ---- upgrade of an OLD database: existing NGOs stay usable ----
+import sqlite3 as _sq
+old_path = os.path.join(temp_folder, "old.db")
+conn = _sq.connect(old_path)
+conn.executescript("""CREATE TABLE NGOs (ngo_id INTEGER PRIMARY KEY AUTOINCREMENT, ngo_name TEXT, admin_name TEXT, email TEXT,
+                      password_hash TEXT, phone TEXT, city TEXT, description TEXT, created_at TEXT);
+                      INSERT INTO NGOs (ngo_name, admin_name, email, password_hash) VALUES ('Old NGO', 'A', 'old@x.com', 'x');""")
+conn.commit()
+conn.close()
+saved_path = database.DATABASE_PATH
+database.DATABASE_PATH = old_path
+c = database.get_db_connection()
+database.add_ngo_verification_columns(c)
+database.add_ngo_verification_columns(c)       # twice: must be safe
+c.commit()
+old_row = c.execute("SELECT verification_status FROM NGOs").fetchone()
+c.close()
+database.DATABASE_PATH = saved_path
+check("TC-N44", "Upgrading an old database marks existing NGOs Verified (and is safe to repeat)", old_row["verification_status"] == "Verified")
 
 # ============================================================
 # SUMMARY

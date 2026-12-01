@@ -26,7 +26,7 @@
                 <label>Login as</label>
                 <div class="role-options">
                     <label class="role-box">
-                        <input type="radio" name="role" value="volunteer" {{ 'checked' if role not in ['ngo', 'donor'] }}>
+                        <input type="radio" name="role" value="volunteer" {{ 'checked' if role not in ['ngo', 'donor', 'admin'] }}>
                         <span>🙋 Volunteer</span>
                     </label>
                     <label class="role-box">
@@ -36,6 +36,10 @@
                     <label class="role-box">
                         <input type="radio" name="role" value="donor" {{ 'checked' if role == 'donor' }}>
                         <span>💚 Donor</span>
+                    </label>
+                    <label class="role-box">
+                        <input type="radio" name="role" value="admin" {{ 'checked' if role == 'admin' }}>
+                        <span>🛡️ Super Admin</span>
                     </label>
                 </div>
             </div>
@@ -54,7 +58,8 @@
             <strong>Demo accounts:</strong><br>
             Volunteer: volunteer@example.com / vol123<br>
             NGO Admin: ngo@example.com / ngo123<br>
-            Donor: donor@example.com / donor123
+            Donor: donor@example.com / donor123<br>
+            Super Admin: admin@example.com / admin123
         </div>
     </div>
 </section>
