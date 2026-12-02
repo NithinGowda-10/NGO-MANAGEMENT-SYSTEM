@@ -173,3 +173,7 @@ $env:NGO_REQUIRE_VERIFICATION = "0"
 python app.py
 ```
 New accounts are then verified automatically and can log in at once.
+## Team Members
+
+- Ravikumar Gowda (GitHub: ravikumarcseaiml25-alt)
+- Nithin Gowda (GitHub: NithinGowda-10)
