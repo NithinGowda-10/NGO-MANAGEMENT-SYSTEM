@@ -177,4 +177,4 @@ New accounts are then verified automatically and can log in at once.
 
 - Ravikumar Gowda P V(GitHub: ravikumarcseaiml25-alt)
 - Nithin Gowda P(GitHub: NithinGowda-10)
-- Manoj Naik R(naikmanoj18)
+- Manoj Naik R(GitHub: naikmanoj18)
