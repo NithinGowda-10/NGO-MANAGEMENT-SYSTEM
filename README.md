@@ -175,5 +175,6 @@ python app.py
 New accounts are then verified automatically and can log in at once.
 ## Team Members
 
-- Ravikumar Gowda (GitHub: ravikumarcseaiml25-alt)
-- Nithin Gowda (GitHub: NithinGowda-10)
+- Ravikumar Gowda P V(GitHub: ravikumarcseaiml25-alt)
+- Nithin Gowda P(GitHub: NithinGowda-10)
+- Manoj Naik R(naikmanoj18)
