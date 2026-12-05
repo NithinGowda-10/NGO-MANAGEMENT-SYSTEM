@@ -1,0 +1,28 @@
+{# _macros.html : a reusable "event card". We write it once and use it on several pages. #}
+
+{% macro event_card(event) %}
+    {% set icons = {"Environment": "🌳", "Education": "📚", "Health": "🩺", "Food Drive": "🍲", "Community": "🤝"} %}
+    <div class="event-card">
+        <div class="event-banner">{{ icons.get(event["category"], "🌍") }}</div>
+        <div class="event-body">
+            <span class="badge">{{ event["category"] or "General" }}</span>
+            <h3>{{ event["title"] }}</h3>
+            <p class="event-ngo">by {{ event["ngo_name"] }}</p>
+            <p class="event-desc">{{ event["description"]|truncate(95) }}</p>
+            <ul class="event-info">
+                <li>📅 {{ event["event_date"]|pretty_date }}</li>
+                <li>📍 {{ event["location"] }}</li>
+                <li>👥 {{ event["volunteers_required"] }} volunteers needed</li>
+                <li>⏱️ {{ event["duration_hours"]|round|int }} hours</li>
+            </ul>
+            {# The button depends on who is looking at the card #}
+            {% if session.get("role") == "volunteer" %}
+                <a href="{{ url_for('volunteer_event_detail', event_id=event['event_id']) }}" class="btn btn-primary btn-block">View &amp; Apply</a>
+            {% elif session.get("role") in ["ngo", "donor"] %}
+                {# NGO admins and donors cannot apply, so no button is shown #}
+            {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-primary btn-block">Login to Apply</a>
+            {% endif %}
+        </div>
+    </div>
+{% endmacro %}

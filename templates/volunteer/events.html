@@ -1,0 +1,85 @@
+{% extends "volunteer/layout.html" %}
+
+{% block title %}Browse Events - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header">
+    <h1>Browse Events 🔍</h1>
+    <p>Find an event that matches your interest and apply.</p>
+</div>
+
+<!-- ========== SEARCH AND FILTER ========== -->
+<form method="GET" action="{{ url_for('volunteer_events') }}" class="filter-bar">
+    <input type="text" name="q" placeholder="Search by title, location or NGO..." value="{{ search }}">
+
+    <select name="category">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+            <option value="{{ cat['category'] }}" {{ 'selected' if cat['category'] == selected_category }}>{{ cat["category"] }}</option>
+        {% endfor %}
+    </select>
+
+    <button type="submit" class="btn btn-primary">Search</button>
+    {% if search or selected_category %}
+        <a href="{{ url_for('volunteer_events') }}" class="btn btn-outline">Clear</a>
+    {% endif %}
+</form>
+
+<p class="result-count">{{ events|length }} event{{ '' if events|length == 1 else 's' }} found</p>
+
+{% if events %}
+<div class="event-grid event-grid-dash">
+    {% for event in events %}
+    {% set spots_left = event["volunteers_required"] - event["approved_count"] %}
+    <div class="event-card">
+        <div class="event-banner">
+            {% if event["ngo_photo"] %}
+            <img class="event-banner-photo" src="{{ url_for('ngo_photo', ngo_id=event['ngo_id']) }}" alt="{{ event['ngo_name'] }}" loading="lazy">
+            {% else %}
+            {{ {"Environment": "🌳", "Education": "📚", "Health": "🩺", "Food Drive": "🍲", "Community": "🤝"}.get(event["category"], "🌍") }}
+            {% endif %}
+        </div>
+        <div class="event-body">
+            <span class="badge">{{ event["category"] or "General" }}</span>
+            <h3>{{ event["title"] }}</h3>
+            <p class="event-ngo">by <a href="{{ url_for('volunteer_ngo_page', ngo_id=event['ngo_id']) }}">{{ event["ngo_name"] }}</a>{% if event["ngo_website"] %}
+                &middot; <a href="{{ event['ngo_website'] }}" class="ngo-website" target="_blank" rel="noopener noreferrer nofollow">🔗 Website</a>{% endif %}</p>
+            <p class="event-desc">{{ event["description"]|truncate(90) }}</p>
+            <ul class="event-info">
+                <li>📅 {{ event["event_date"]|pretty_date }}</li>
+                <li>📍 {{ event["location"] }}</li>
+                <li>⏱️ {{ event["duration_hours"]|round|int }} hours</li>
+                <li>👥 {{ spots_left if spots_left > 0 else 0 }} of {{ event["volunteers_required"] }} spots left{% if event["stage"]["backup_open"] %} &middot; {{ event["stage"]["backup_seats_left"] }} backup places{% endif %}</li>
+            </ul>
+
+            <div class="card-actions">
+                <a href="{{ url_for('volunteer_event_detail', event_id=event['event_id']) }}" class="btn btn-outline btn-small">Details</a>
+
+                {% if event["my_status"] %}
+                    <span class="status status-{{ event['my_status']|status_class }}">{{ event["my_status"] }}</span>
+                {% elif event["stage"]["backup_open"] and event["stage"]["backup_seats_left"] <= 0 %}
+                    <span class="status status-rejected">Full</span>
+                {% elif event["stage"]["backup_open"] %}
+                    <form method="POST" action="{{ url_for('apply_for_event', event_id=event['event_id']) }}">
+                        <input type="hidden" name="from" value="list">
+                        <button type="submit" class="btn btn-primary btn-small">Apply as Backup</button>
+                    </form>
+                {% elif spots_left <= 0 %}
+                    <span class="status status-rejected">Full</span>
+                {% else %}
+                    <form method="POST" action="{{ url_for('apply_for_event', event_id=event['event_id']) }}">
+                        <input type="hidden" name="from" value="list">
+                        <button type="submit" class="btn btn-primary btn-small">Apply Now</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+    <p class="empty-note">No events match your search. Try different words or clear the filter.</p>
+{% endif %}
+
+{% endblock %}

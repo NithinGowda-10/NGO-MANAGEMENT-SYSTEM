@@ -1,0 +1,9 @@
+{% extends "donor/layout.html" %}
+
+{% block title %}{{ ngo["ngo_name"] }} - NGO Management System{% endblock %}
+
+{% block panel %}
+<a href="{{ url_for('donor_ngos') }}" class="back-link">← Back to NGOs</a>
+{% set role = "donor" %}
+{% include "_ngo_page_body.html" %}
+{% endblock %}

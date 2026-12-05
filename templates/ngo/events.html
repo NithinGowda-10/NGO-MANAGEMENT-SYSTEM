@@ -1,0 +1,78 @@
+{% extends "ngo/layout.html" %}
+
+{% block title %}My Events - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header dash-header-row">
+    <div>
+        <h1>My Events 📅</h1>
+        <p>Create, edit and manage the events of your NGO.</p>
+    </div>
+    <a href="{{ url_for('ngo_event_add') }}" class="btn btn-primary">➕ Add New Event</a>
+</div>
+
+<div class="tabs">
+    <a href="{{ url_for('ngo_events') }}" class="{{ 'active' if when == '' }}">All ({{ counts['all'] }})</a>
+    <a href="{{ url_for('ngo_events', when='upcoming') }}" class="{{ 'active' if when == 'upcoming' }}">Upcoming ({{ counts['upcoming'] }})</a>
+    <a href="{{ url_for('ngo_events', when='past') }}" class="{{ 'active' if when == 'past' }}">Past ({{ counts['past'] }})</a>
+</div>
+
+<div class="panel">
+    {% if events %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Event</th><th>Date</th><th>Location</th><th>Volunteers</th>
+                    <th>Applications</th><th>Status</th><th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for event in events %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('ngo_event_detail', event_id=event['event_id']) }}"><strong>{{ event["title"] }}</strong></a><br>
+                        <span class="badge">{{ event["category"] or "General" }}</span>
+                    </td>
+                    <td>{{ event["event_date"]|pretty_date }}</td>
+                    <td>{{ event["location"] }}</td>
+                    <td>{{ event["stage"]["main_approved"] }} / {{ event["volunteers_required"] }}
+                        <br><small class="muted">Main: {{ event["stage"]["main_status"] }}</small>
+                        <br><small class="muted">Backup: {{ event["stage"]["backup_received"] }} / {{ event["stage"]["backup_capacity"] }}
+                            {% if event["stage"]["backup_pending"] > 0 %}({{ event["stage"]["backup_pending"] }} pending){% endif %}</small></td>
+                    <td>
+                        {{ event["total_apps"] }}
+                        {% if event["pending_count"] > 0 %}<a class="pending-note" href="{{ url_for('ngo_applications', status='Pending', event=event['event_id']) }}"><small>({{ event["pending_count"] }} pending)</small></a>{% endif %}
+                    </td>
+                    <td>
+                        {% if event["event_date"] >= today %}
+                            <span class="status status-approved">Upcoming</span>
+                        {% else %}
+                            <span class="status status-completed">Past</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="action-row">
+                            <a href="{{ url_for('ngo_event_detail', event_id=event['event_id']) }}" class="btn btn-outline btn-small">View</a>
+                            <a href="{{ url_for('ngo_event_edit', event_id=event['event_id']) }}" class="btn btn-primary btn-small">Edit</a>
+                            <form method="POST" action="{{ url_for('ngo_event_delete', event_id=event['event_id']) }}"
+                                  data-confirm="Delete '{{ event['title'] }}'?{% if event['total_apps'] > 0 %} This will also remove its {{ event['total_apps'] }} application(s) and any attendance records.{% endif %} This cannot be undone.">
+                                <button type="submit" class="btn btn-danger btn-small">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="empty-note">
+            {% if when == '' %}You have not created any events yet. <a href="{{ url_for('ngo_event_add') }}">Add your first event</a>.
+            {% else %}No {{ when }} events.{% endif %}
+        </p>
+    {% endif %}
+</div>
+
+{% endblock %}

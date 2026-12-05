@@ -1,0 +1,81 @@
+{# certificate.html : ONE printable volunteer certificate. It is a stand-alone page (no navbar/sidebar)
+   so that  Print -> Save as PDF  gives a clean A4 landscape certificate. #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate {{ certificate["certificate_code"] }} - {{ certificate["volunteer_name"] }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/certificate.css') }}">
+</head>
+<body>
+
+{% set is_milestone = certificate["cert_type"] == "Milestone" %}
+{% set accent = certificate["tier"]|lower if is_milestone else "event" %}
+
+<div class="cert-toolbar">
+    <a href="{{ back_url }}" class="cert-btn cert-btn-light">&larr; Back</a>
+    <button type="button" class="cert-btn" onclick="window.print()">🖨️ Print / Save as PDF</button>
+</div>
+
+<div class="cert-page">
+    <div class="cert cert-{{ accent }}">
+        <div class="cert-inner">
+
+            <p class="cert-brand">🌱 {{ certificate["ngo_name"] }}</p>
+
+            <h1 class="cert-heading">
+                {% if is_milestone %}Certificate of Appreciation{% else %}Certificate of Participation{% endif %}
+            </h1>
+            {% if is_milestone %}
+                <p class="cert-tier">★ {{ certificate["tier"] }} Volunteer &middot; {{ certificate["milestone_hours"] }}+ Hours ★</p>
+            {% endif %}
+
+            <p class="cert-small">This certificate is proudly presented to</p>
+            <p class="cert-name">{{ certificate["volunteer_name"] }}</p>
+
+            {% if is_milestone %}
+            <p class="cert-text">
+                for outstanding dedication to community service, having contributed
+                <strong>{{ "%g"|format(certificate["hours"]) }}+ volunteer hours</strong>
+                with <strong>{{ certificate["ngo_name"] }}</strong>, and reaching the
+                <strong>{{ certificate["tier"] }} milestone of {{ certificate["milestone_hours"] }} hours</strong>.
+            </p>
+            {% else %}
+            <p class="cert-text">
+                for volunteering at <strong>{{ certificate["title"] }}</strong>
+                organised by <strong>{{ certificate["ngo_name"] }}</strong>
+                on <strong>{{ certificate["event_date"]|pretty_date }}</strong>,
+                and contributing <strong>{{ "%g"|format(certificate["hours"]) }} hour{{ '' if certificate["hours"] == 1 else 's' }}</strong> of service.
+            </p>
+            {% endif %}
+
+            <p class="cert-thanks">Thank you for making a difference.</p>
+
+            <div class="cert-footer">
+                <div class="cert-sign">
+                    <span class="cert-sign-line"></span>
+                    <strong>{{ certificate["signatory"] }}</strong>
+                    <small>Authorised Signatory, {{ certificate["ngo_name"] }}</small>
+                </div>
+                <div class="cert-seal">
+                    <span>{{ "%g"|format(certificate["hours"]) }}{{ "+" if is_milestone }}</span>
+                    <small>HRS</small>
+                </div>
+                <div class="cert-sign">
+                    <span class="cert-sign-line cert-date-line">{{ certificate["issued_on"][:10]|pretty_date }}</span>
+                    <strong>Date of Issue</strong>
+                    <small>Volunteer ID: {{ certificate["volunteer_code"] }}</small>
+                </div>
+            </div>
+
+            <p class="cert-verify">
+                Certificate ID: <strong>{{ certificate["certificate_code"] }}</strong>
+                &nbsp;|&nbsp; Verify at {{ verify_url }}
+            </p>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

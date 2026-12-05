@@ -1,0 +1,35 @@
+{# volunteer/layout.html : the common frame (sidebar + content area) for ALL volunteer pages #}
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dash-layout">
+
+    <!-- ========== SIDEBAR ========== -->
+    <aside class="sidebar">
+        <div class="sidebar-profile">
+            <div class="avatar">{{ session["user_name"][0]|upper }}</div>
+            <strong>{{ session["user_name"] }}</strong>
+            <small>Volunteer</small>
+        </div>
+
+        {% set page = request.endpoint %}
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('volunteer_dashboard') }}" class="{{ 'active' if page == 'volunteer_dashboard' }}">📊 Dashboard</a>
+            <a href="{{ url_for('volunteer_events') }}" class="{{ 'active' if page in ['volunteer_events', 'volunteer_event_detail', 'volunteer_ngo_page'] }}">🔍 Browse Events</a>
+            <a href="{{ url_for('volunteer_applications') }}" class="{{ 'active' if page == 'volunteer_applications' }}">📝 My Applications</a>
+            <a href="{{ url_for('volunteer_approved') }}" class="{{ 'active' if page == 'volunteer_approved' }}">✅ Approved Events</a>
+            <a href="{{ url_for('volunteer_attendance') }}" class="{{ 'active' if page == 'volunteer_attendance' }}">🕒 Attendance &amp; Hours</a>
+            <a href="{{ url_for('volunteer_certificates') }}" class="{{ 'active' if page == 'volunteer_certificates' }}">🏅 My Certificates</a>
+            <a href="{{ url_for('volunteer_profile') }}" class="{{ 'active' if page == 'volunteer_profile' }}">👤 My Profile</a>
+            <a href="{{ url_for('change_password') }}" class="{{ 'active' if page == 'change_password' }}">🔒 Change Password</a>
+            <a href="{{ url_for('logout') }}" class="sidebar-logout">🚪 Logout</a>
+        </nav>
+    </aside>
+
+    <!-- ========== PAGE CONTENT ========== -->
+    <section class="dash-main">
+        {% block panel %}{% endblock %}
+    </section>
+
+</div>
+{% endblock %}

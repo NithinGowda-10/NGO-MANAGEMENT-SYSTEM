@@ -1,0 +1,109 @@
+{% extends "volunteer/layout.html" %}
+
+{% block title %}Volunteer Dashboard - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header">
+    <h1>Welcome back, {{ session["user_name"].split()[0] }}! 👋</h1>
+    <p>Here is a summary of your volunteering journey.</p>
+</div>
+
+<!-- ========== MY VOLUNTEER ID (the NGO types this at event entry and exit) ========== -->
+<div class="id-card">
+    <div>
+        <span class="id-card-label">Your Volunteer ID</span>
+        <span class="id-card-code">{{ volunteer_code }}</span>
+    </div>
+    <p>Show your <strong>QR code</strong> (or tell this ID) to the NGO admin when you <strong>arrive</strong> at an event
+       and again when you <strong>leave</strong>. Your hours are counted from these two times.</p>
+    <div class="id-card-qr">
+        <img src="{{ url_for('volunteer_qr') }}" alt="Your QR code for {{ volunteer_code }}" width="150" height="150">
+        <a href="{{ url_for('volunteer_qr', download=1) }}" class="btn btn-small btn-qr-download" download>⬇ Download QR</a>
+    </div>
+</div>
+
+<!-- ========== FOUR STATISTICS CARDS (numbers come from the database) ========== -->
+<div class="stat-cards">
+    <div class="stat-card">
+        <div class="stat-icon">📝</div>
+        <div><span class="stat-value">{{ total_applications }}</span><span class="stat-label">Total Applications</span></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <div><span class="stat-value">{{ approved_events }}</span><span class="stat-label">Approved Events</span></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🏁</div>
+        <div><span class="stat-value">{{ completed_events }}</span><span class="stat-label">Completed Events</span></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🕒</div>
+        <div><span class="stat-value">{{ "%g"|format(total_hours) }}</span><span class="stat-label">Volunteer Hours</span></div>
+    </div>
+</div>
+
+<div class="panel-grid">
+
+    <!-- ========== RECENT APPLICATIONS ========== -->
+    <div class="panel">
+        <div class="panel-title">
+            <h2>Recent Applications</h2>
+            <a href="{{ url_for('volunteer_applications') }}">View all →</a>
+        </div>
+
+        {% if recent_applications %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr><th>Event</th><th>NGO</th><th>Applied On</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    {% for app in recent_applications %}
+                    <tr>
+                        <td><a href="{{ url_for('volunteer_event_detail', event_id=app['event_id']) }}"><strong>{{ app["title"] }}</strong></a></td>
+                        <td>{{ app["ngo_name"] }}</td>
+                        <td>{{ app["applied_on"][:10]|pretty_date }}</td>
+                        <td><span class="status status-{{ app['status']|status_class }}">{{ app["status"] }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-note">You have not applied for any event yet.
+            <a href="{{ url_for('volunteer_events') }}">Browse events</a> to get started!</p>
+        {% endif %}
+    </div>
+
+    <!-- ========== UPCOMING EVENTS (approved + in the future) ========== -->
+    <div class="panel">
+        <div class="panel-title">
+            <h2>Upcoming Events</h2>
+            <a href="{{ url_for('volunteer_approved') }}">View all →</a>
+        </div>
+
+        {% if upcoming_events %}
+        <ul class="upcoming-list">
+            {% for event in upcoming_events %}
+            <li>
+                <div class="date-box">
+                    <span>{{ event["event_date"][8:10] }}</span>
+                    <small>{{ (event["event_date"]|pretty_date).split()[1] }}</small>
+                </div>
+                <div>
+                    <a href="{{ url_for('volunteer_event_detail', event_id=event['event_id']) }}"><strong>{{ event["title"] }}</strong></a>
+                    <p>📍 {{ event["location"] }}</p>
+                    <p class="muted">by {{ event["ngo_name"] }}</p>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="empty-note">No upcoming approved events. Once an NGO approves your application, the event appears here.</p>
+        {% endif %}
+    </div>
+
+</div>
+
+{% endblock %}

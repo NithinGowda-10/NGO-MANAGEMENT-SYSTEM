@@ -1,0 +1,86 @@
+{% extends "volunteer/layout.html" %}
+
+{% block title %}{{ event["title"] }} - NGO Management System{% endblock %}
+
+{% block panel %}
+
+{% set spots_left = event["volunteers_required"] - event["approved_count"] %}
+{% set backup_open = stage["backup_open"] %}
+{% set can_apply_now = (spots_left > 0 and not backup_open) or (backup_open and stage["backup_seats_left"] > 0) %}
+
+<a href="{{ url_for('volunteer_events') }}" class="back-link">← Back to events</a>
+
+<div class="panel detail-panel">
+    <span class="badge">{{ event["category"] or "General" }}</span>
+    <h1>{{ event["title"] }}</h1>
+    <p class="event-ngo">Organised by <strong>{{ event["ngo_name"] }}</strong>{% if event["ngo_city"] %} ({{ event["ngo_city"] }}){% endif %}</p>
+
+    <div class="detail-facts">
+        <div><span>📅 Date</span><strong>{{ event["event_date"]|pretty_date }}</strong></div>
+        <div><span>📍 Location</span><strong>{{ event["location"] }}</strong></div>
+        <div><span>⏱️ Duration</span><strong>{{ event["duration_hours"]|round|int }} hours</strong></div>
+        <div><span>👥 Volunteers</span><strong>{{ event["approved_count"] }} approved / {{ event["volunteers_required"] }} needed</strong></div>
+        {% if backup_open %}<div><span>🔁 Backup places</span><strong>{{ stage["backup_seats_left"] }} of {{ stage["backup_capacity"] }} left</strong></div>{% endif %}
+    </div>
+
+    <h3>About this event</h3>
+    <p class="detail-text">{{ event["description"] }}</p>
+
+    <h3>About the NGO</h3>
+    {% if event["ngo_photo"] %}
+    <img class="ngo-detail-photo" src="{{ url_for('ngo_photo', ngo_id=event['ngo_id']) }}" alt="{{ event['ngo_name'] }}">
+    {% endif %}
+    {% if event["ngo_description"] %}
+    <p class="detail-text">{{ event["ngo_description"] }}</p>
+    {% endif %}
+    <p><a href="{{ url_for('volunteer_ngo_page', ngo_id=event['ngo_id']) }}" class="ngo-website">📷 View all photos &amp; details of {{ event["ngo_name"] }}</a></p>
+    {% if event["ngo_website"] %}
+    <p><a href="{{ event['ngo_website'] }}" class="ngo-website" target="_blank" rel="noopener noreferrer nofollow">🔗 Visit {{ event["ngo_name"] }} website</a></p>
+    {% endif %}
+
+    <div class="detail-action">
+        {% if event["my_status"] == "Withdrawn" and not is_past and can_apply_now %}
+            <p>Your application status:
+                <span class="status status-withdrawn">Withdrawn</span></p>
+            <form method="POST" action="{{ url_for('apply_for_event', event_id=event['event_id']) }}">
+                <input type="hidden" name="from" value="detail">
+                <button type="submit" class="btn btn-primary">{{ 'Apply again as Backup' if backup_open else 'Apply again' }}</button>
+            </form>
+        {% elif event["my_status"] %}
+            <p>Your application status:
+                <span class="status status-{{ event['my_status']|status_class }}">{{ event["my_status"] }}</span></p>
+            {% if event["my_status"] == "Backup Pending" %}<p class="muted">The main team is complete. The NGO will review your backup application. You are only used if a main volunteer drops out.</p>
+            {% elif event["my_status"] == "Backup Approved" %}<p class="muted">You are an approved backup volunteer. If a main volunteer drops out, the NGO may promote you.</p>
+            {% elif event["my_status"] == "Backup Rejected" %}<p class="muted">The NGO did not accept your backup application.</p>
+            {% elif event["my_status"] == "Promoted" %}<p class="muted">You were promoted from the backup list - you are now a main volunteer.</p>{% endif %}
+            {% if event["my_status"] in ["Approved", "Promoted", "Backup Approved"] and not is_past and not event["my_attendance"] %}
+            <form method="POST" action="{{ url_for('withdraw_application', application_id=event['my_application_id']) }}"
+                  data-confirm="The NGO has already approved you for this event. Withdraw from it? The NGO will be able to see that you withdrew.">
+                <input type="hidden" name="from" value="event">
+                <input type="hidden" name="event_id" value="{{ event['event_id'] }}">
+                <input type="text" name="reason" maxlength="300" placeholder="Reason (optional)" class="inline-input">
+                <button type="submit" class="btn btn-danger">Withdraw from this event</button>
+            </form>
+            {% endif %}
+        {% elif is_past %}
+            <p class="muted">This event is already over.</p>
+        {% elif backup_open and stage["backup_seats_left"] <= 0 %}
+            <p class="muted">All main positions are filled and the backup list is full.</p>
+        {% elif backup_open %}
+            <p class="muted">All main positions are filled. You can still apply as a <strong>backup volunteer</strong> ({{ stage["backup_seats_left"] }} backup places left). Backup volunteers are used only if a main volunteer drops out, and the NGO approves each one.</p>
+            <form method="POST" action="{{ url_for('apply_for_event', event_id=event['event_id']) }}">
+                <input type="hidden" name="from" value="detail">
+                <button type="submit" class="btn btn-primary btn-large">Apply as Backup Volunteer</button>
+            </form>
+        {% elif spots_left <= 0 %}
+            <p class="muted">All volunteer positions are filled.</p>
+        {% else %}
+            <form method="POST" action="{{ url_for('apply_for_event', event_id=event['event_id']) }}">
+                <input type="hidden" name="from" value="detail">
+                <button type="submit" class="btn btn-primary btn-large">Apply for this Event</button>
+            </form>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

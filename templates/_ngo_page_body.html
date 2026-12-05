@@ -1,0 +1,56 @@
+{# Shared NGO page content for donors and volunteers. Needs: ngo, photos, upcoming, role ("donor" or "volunteer") #}
+<div class="panel detail-panel">
+    <div class="ngo-card-head">
+        {% if ngo["photo_file"] %}
+        <img class="ngo-page-logo" src="{{ url_for('ngo_photo', ngo_id=ngo['ngo_id']) }}" alt="{{ ngo['ngo_name'] }}">
+        {% else %}
+        <div class="avatar">{{ ngo["ngo_name"][0]|upper }}</div>
+        {% endif %}
+        <div>
+            <h1>{{ ngo["ngo_name"] }}</h1>
+            <p class="muted">📍 {{ ngo["city"] or "India" }}</p>
+        </div>
+    </div>
+
+    <h3>About</h3>
+    <p class="detail-text">{{ ngo["description"] or "This NGO has not added a description yet." }}</p>
+
+    {% if ngo["website_url"] %}
+    <p><a href="{{ ngo['website_url'] }}" class="btn btn-outline btn-small" target="_blank" rel="noopener noreferrer nofollow">🔗 Visit website</a></p>
+    {% endif %}
+
+    {% if role == "donor" %}
+    <p><a href="{{ url_for('donor_donate', ngo_id=ngo['ngo_id']) }}" class="btn btn-primary">💚 Donate to this NGO</a></p>
+    {% endif %}
+</div>
+
+<div class="panel detail-panel">
+    <h3>Photos {% if photos %}({{ photos|length }}){% endif %}</h3>
+    {% if photos %}
+    <div class="gallery-grid">
+        {% for photo in photos %}
+        <a href="{{ url_for('ngo_gallery_photo', photo_id=photo['photo_id']) }}" class="gallery-item" target="_blank" rel="noopener">
+            <img src="{{ url_for('ngo_gallery_photo', photo_id=photo['photo_id']) }}"
+                 alt="{{ photo['caption'] or ngo['ngo_name'] + ' photo' }}" loading="lazy">
+            {% if photo["caption"] %}<span>{{ photo["caption"] }}</span>{% endif %}
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-note">This NGO has not added any photos yet.</p>
+    {% endif %}
+</div>
+
+{% if upcoming %}
+<div class="panel detail-panel">
+    <h3>Upcoming events</h3>
+    <ul class="event-info">
+        {% for event in upcoming %}
+        <li>📅 {{ event["event_date"]|pretty_date }} &middot;
+            {% if role == "volunteer" %}<a href="{{ url_for('volunteer_event_detail', event_id=event['event_id']) }}">{{ event["title"] }}</a>
+            {% else %}{{ event["title"] }}{% endif %}
+            &middot; 📍 {{ event["location"] }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}

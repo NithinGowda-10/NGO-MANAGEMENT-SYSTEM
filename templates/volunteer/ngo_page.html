@@ -1,0 +1,9 @@
+{% extends "volunteer/layout.html" %}
+
+{% block title %}{{ ngo["ngo_name"] }} - NGO Management System{% endblock %}
+
+{% block panel %}
+<a href="{{ url_for('volunteer_events') }}" class="back-link">← Back to events</a>
+{% set role = "volunteer" %}
+{% include "_ngo_page_body.html" %}
+{% endblock %}

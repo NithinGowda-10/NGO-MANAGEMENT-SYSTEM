@@ -1,0 +1,83 @@
+{% extends "volunteer/layout.html" %}
+
+{% block title %}Attendance &amp; Hours - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header">
+    <h1>Attendance &amp; Hours 🕒</h1>
+    <p>Your attendance is recorded by the NGO when you arrive and leave an event, using your Volunteer ID.
+       Your hours earn you <a href="{{ url_for('volunteer_certificates') }}"><strong>certificates 🏅</strong></a>.</p>
+</div>
+
+<div class="id-card">
+    <div>
+        <span class="id-card-label">Your Volunteer ID</span>
+        <span class="id-card-code">{{ volunteer_code }}</span>
+    </div>
+    <p>Give this ID to the NGO admin at <strong>entry</strong> and at <strong>exit</strong>.</p>
+</div>
+
+<div class="stat-cards stat-cards-3">
+    <div class="stat-card">
+        <div class="stat-icon">🕒</div>
+        <div><span class="stat-value">{{ "%g"|format(total_hours) }}</span><span class="stat-label">Total Hours</span></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <div><span class="stat-value">{{ present_count }}</span><span class="stat-label">Events Attended</span></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">❌</div>
+        <div><span class="stat-value">{{ absent_count }}</span><span class="stat-label">Marked Absent</span></div>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-title"><h2>Attendance History</h2></div>
+
+    {% if records %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr><th>Event</th><th>NGO</th><th>Date</th><th>Attendance</th><th>Entry</th><th>Exit</th><th>Hours Worked</th></tr>
+            </thead>
+            <tbody>
+                {% for record in records %}
+                <tr>
+                    <td><strong>{{ record["title"] }}</strong></td>
+                    <td>{{ record["ngo_name"] }}</td>
+                    <td>{{ record["event_date"]|pretty_date }}</td>
+                    <td>
+                        {% if record["attendance_status"] == "Present" and record["check_in_time"] and not record["check_out_time"] %}
+                            <span class="status status-inside">Inside</span>
+                        {% elif record["attendance_status"] %}
+                            <span class="status status-{{ record['attendance_status']|lower }}">{{ record["attendance_status"] }}</span>
+                        {% else %}
+                            <span class="muted">Not recorded yet</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ record["check_in_time"]|pretty_time }}</td>
+                    <td>{{ record["check_out_time"]|pretty_time }}</td>
+                    <td>
+                        {% if record["attendance_status"] == "Present" %}
+                            {{ "%g"|format(record["hours_worked"]) }} hrs
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr><td colspan="5"><strong>Total volunteer hours</strong></td>
+                    <td><strong>{{ "%g"|format(total_hours) }} hrs</strong></td></tr>
+            </tfoot>
+        </table>
+    </div>
+    {% else %}
+        <p class="empty-note">No approved events yet. Attendance appears here after an NGO approves you and records your entry and exit at the event.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

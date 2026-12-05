@@ -1,0 +1,204 @@
+{% extends "ngo/layout.html" %}
+{% from "ngo/_review_macros.html" import review_actions %}
+
+{% block title %}{{ event["title"] }} - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<a href="{{ url_for('ngo_events') }}" class="back-link">← Back to my events</a>
+
+<div class="panel detail-panel detail-wide">
+    <div class="detail-top">
+        <div>
+            <span class="badge">{{ event["category"] or "General" }}</span>
+            {% if is_past %}<span class="status status-completed">Past event</span>
+            {% else %}<span class="status status-approved">Upcoming</span>{% endif %}
+            <h1>{{ event["title"] }}</h1>
+        </div>
+        <div class="action-row">
+            {% if can_mark_attendance %}
+                <a href="{{ url_for('ngo_attendance_sheet', event_id=event['event_id']) }}" class="btn btn-outline btn-small">🕒 Entry / Exit Desk</a>
+            {% endif %}
+            <a href="{{ url_for('ngo_event_edit', event_id=event['event_id']) }}" class="btn btn-primary btn-small">Edit</a>
+            <form method="POST" action="{{ url_for('ngo_event_delete', event_id=event['event_id']) }}"
+                  data-confirm="Delete '{{ event['title'] }}'?{% if summary['total'] > 0 %} This will also remove its {{ summary['total'] }} application(s) and any attendance records.{% endif %} This cannot be undone.">
+                <button type="submit" class="btn btn-danger btn-small">Delete</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="detail-facts">
+        <div><span>📅 Date</span><strong>{{ event["event_date"]|pretty_date }}</strong></div>
+        <div><span>📍 Location</span><strong>{{ event["location"] }}</strong></div>
+        <div><span>⏱️ Duration</span><strong>{{ "%g"|format(event["duration_hours"]) }} hours</strong></div>
+        <div><span>👥 Main volunteers</span><strong>{{ stage["main_approved"] }} approved / {{ event["volunteers_required"] }} needed</strong></div>
+    </div>
+
+    <h3>Description</h3>
+    <p class="detail-text">{{ event["description"] }}</p>
+</div>
+
+<!-- ========== TWO-STAGE OVERVIEW ========== -->
+<div class="panel">
+    <div class="panel-title"><h2>Volunteer Stages</h2></div>
+    <div class="stage-grid">
+        <div class="stage-box">
+            <h3>Stage 1 &middot; Main team
+                <span class="status {{ 'status-approved' if stage['main_complete'] else 'status-pending' }}">{{ stage["main_status"] }}</span></h3>
+            <ul class="stage-list">
+                <li><span>Required volunteers</span><strong>{{ stage["required"] }}</strong></li>
+                <li><span>Approved main volunteers</span><strong>{{ stage["main_approved"] }}</strong></li>
+                <li><span>Pending applications</span><strong>{{ stage["main_pending"] }}</strong></li>
+                <li><span>Free main positions</span><strong>{{ stage["vacancies"] }}</strong></li>
+            </ul>
+        </div>
+        <div class="stage-box">
+            <h3>Stage 2 &middot; Backup list
+                <span class="status {{ 'status-approved' if stage['backup_status'] == 'Open' else ('status-rejected' if stage['backup_status'] == 'Full' else 'status-withdrawn') }}">{{ stage["backup_status"] }}</span></h3>
+            <ul class="stage-list">
+                <li><span>Backup capacity (50%)</span><strong>{{ stage["backup_capacity"] }}</strong></li>
+                <li><span>Backup applications received</span><strong>{{ stage["backup_received"] }}</strong></li>
+                <li><span>Pending backup applications</span><strong>{{ stage["backup_pending"] }}</strong></li>
+                <li><span>Approved backup volunteers</span><strong>{{ stage["backup_approved"] }}</strong></li>
+                <li><span>Rejected backup applications</span><strong>{{ stage["backup_rejected"] }}</strong></li>
+                <li><span>Promoted to main team</span><strong>{{ stage["backup_promoted"] }}</strong></li>
+            </ul>
+            {% if not stage["backup_open"] %}
+                <p class="muted">The backup list opens automatically when all {{ stage["required"] }} main positions are approved.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="stat-cards stat-cards-4">
+    <div class="stat-card"><div class="stat-icon">📝</div><div><span class="stat-value">{{ summary["total"] }}</span><span class="stat-label">All Applications</span></div></div>
+    <div class="stat-card stat-card-warn"><div class="stat-icon">⏳</div><div><span class="stat-value">{{ stage["main_pending"] + stage["backup_pending"] }}</span><span class="stat-label">Waiting for a decision</span></div></div>
+    <div class="stat-card"><div class="stat-icon">✅</div><div><span class="stat-value">{{ stage["main_approved"] }}</span><span class="stat-label">Main volunteers</span></div></div>
+    <div class="stat-card"><div class="stat-icon">🕒</div><div><span class="stat-value">{{ "%g"|format(summary["hours"]) }}</span><span class="stat-label">Hours Worked ({{ summary["present"] }} present)</span></div></div>
+</div>
+
+<!-- ========== REPLACE A MAIN VOLUNTEER ========== -->
+{% if not is_past and (waiting_replacement or stage["vacancies"] > 0) and stage["backup_open"] %}
+<div class="panel replace-panel">
+    <div class="panel-title"><h2>Replace a Main Volunteer</h2></div>
+    {% if stage["vacancies"] <= 0 %}
+        <p class="muted">All main positions are filled.</p>
+    {% elif ready_backups %}
+        <p>{{ stage["vacancies"] }} main position(s) free (a main volunteer withdrew, was marked unavailable or was rejected).
+           Choose the backup volunteer who takes the place. A <em>pending</em> backup is approved and promoted in one step;
+           rejected backups cannot be chosen. Nobody is promoted automatically.</p>
+        <form method="POST" action="{{ url_for('promote_backup', event_id=event['event_id']) }}" class="replace-form" data-confirm="Promote this backup volunteer to the main team?">
+            {% if waiting_replacement %}
+            <label>Replacing
+                <select name="replaces_application_id" required>
+                    <option value="">- choose the volunteer being replaced -</option>
+                    {% for person in waiting_replacement %}
+                    <option value="{{ person['application_id'] }}">{{ person["full_name"] }} ({{ person["volunteer_code"] }}){% if person["withdraw_reason"] %} - {{ person["withdraw_reason"] }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            {% endif %}
+            <label>Backup volunteer
+                <select name="backup_application_id" required>
+                    <option value="">- choose backup volunteer -</option>
+                    {% for person in ready_backups %}
+                    <option value="{{ person['application_id'] }}">{{ person["full_name"] }} ({{ person["volunteer_code"] }}) - {{ 'approved backup' if person['status'] == 'Backup Approved' else 'pending backup, will be approved' }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button type="submit" class="btn btn-primary">Promote to main team</button>
+        </form>
+    {% else %}
+        <p class="muted">{{ stage["vacancies"] }} main position(s) free, but there is no pending or approved backup volunteer to choose from.</p>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- ========== MAIN VOLUNTEERS ========== -->
+<div class="panel">
+    <div class="panel-title"><h2>Main Volunteers ({{ stage["main_approved"] }}/{{ stage["required"] }})</h2></div>
+
+    {% if main_people %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr><th>Volunteer</th><th>Email</th><th>Phone</th><th>Applied On</th><th>Status</th><th>Attendance</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for person in main_people %}
+                <tr>
+                    <td><strong>{{ person["full_name"] }}</strong><br><code class="vol-code">{{ person["volunteer_code"] }}</code>{% if person["city"] %} <small class="muted">&middot; {{ person["city"] }}</small>{% endif %}</td>
+                    <td>{{ person["email"] }}</td>
+                    <td>{{ person["phone"] or "-" }}</td>
+                    <td>{{ person["applied_on"][:10]|pretty_date }}</td>
+                    <td><span class="status status-{{ person['status']|status_class }}">{{ person["status"] }}</span>
+                        {% if person["status"] == "Promoted" %}<br><small class="muted">from backup{% if person["promoted_on"] %} on {{ person["promoted_on"][:10]|pretty_date }}{% endif %}{% if person["replaces_name"] %}, replaced {{ person["replaces_name"] }}{% endif %}</small>{% endif %}
+                        {% if person["status"] == "Rejected" and person["withdrawn_on"] %}<br><small class="withdraw-note">Rejected after approval{% if person["replaced_by_name"] %}<br>Replaced by {{ person["replaced_by_name"] }}{% endif %}</small>{% endif %}
+                        {% if person["status"] == "Withdrawn" %}<br><small class="withdraw-note">Withdrew {{ person["withdrawn_on"][:10]|pretty_date if person["withdrawn_on"] }}{% if person["withdraw_reason"] %}: {{ person["withdraw_reason"] }}{% endif %}</small>
+                            {% if person["replaced_by_name"] %}<br><small class="muted">Replaced by {{ person["replaced_by_name"] }}</small>{% endif %}{% endif %}</td>
+                    <td>
+                        {% if person["attendance_status"] %}
+                            {% if person["attendance_status"] == "Present" and person["check_in_time"] and not person["check_out_time"] %}
+                                <span class="status status-inside">Inside</span>
+                                <small class="muted">in {{ person["check_in_time"]|pretty_time }}</small>
+                            {% else %}
+                                <span class="status status-{{ person['attendance_status']|lower }}">{{ person["attendance_status"] }}</span>
+                                {% if person["attendance_status"] == "Present" %}<small>({{ "%g"|format(person["hours_worked"]) }} hrs)</small>{% endif %}
+                                {% if person["check_in_time"] %}<br><small class="muted">{{ person["check_in_time"]|pretty_time }} – {{ person["check_out_time"]|pretty_time }}</small>{% endif %}
+                            {% endif %}
+                        {% else %}
+                            <span class="muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {{ review_actions(person["application_id"], person["status"], person["attendance_status"],
+                                          person["full_name"], "event", event["event_id"], '', '', is_past) }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="empty-note">No volunteer has applied for a main position yet.</p>
+    {% endif %}
+</div>
+
+<!-- ========== BACKUP APPLICANTS ========== -->
+<div class="panel">
+    <div class="panel-title"><h2>Backup Applicants ({{ stage["backup_received"] }}/{{ stage["backup_capacity"] }})</h2></div>
+
+    {% if backup_people %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr><th>Volunteer</th><th>Email</th><th>Phone</th><th>Applied On</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for person in backup_people %}
+                <tr>
+                    <td><strong>{{ person["full_name"] }}</strong><br><code class="vol-code">{{ person["volunteer_code"] }}</code>{% if person["city"] %} <small class="muted">&middot; {{ person["city"] }}</small>{% endif %}</td>
+                    <td>{{ person["email"] }}</td>
+                    <td>{{ person["phone"] or "-" }}</td>
+                    <td>{{ person["applied_on"][:10]|pretty_date }}</td>
+                    <td><span class="status status-{{ person['status']|status_class }}">{{ person["status"] }}</span>
+                        {% if person["reviewed_on"] %}<br><small class="muted">Reviewed {{ person["reviewed_on"][:10]|pretty_date }}</small>{% endif %}
+                        {% if person["status"] == "Withdrawn" %}<br><small class="withdraw-note">Withdrew{% if person["withdraw_reason"] %}: {{ person["withdraw_reason"] }}{% endif %}</small>{% endif %}</td>
+                    <td>
+                        {{ review_actions(person["application_id"], person["status"], None,
+                                          person["full_name"], "event", event["event_id"], '', '', is_past) }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% elif stage["backup_open"] %}
+        <p class="empty-note">The backup list is open, but nobody has applied as a backup yet.</p>
+    {% else %}
+        <p class="empty-note">The backup list is not open yet. It opens automatically when all main positions are approved.</p>
+    {% endif %}
+    <p class="muted">Backup applicants are never approved automatically and are not counted as main volunteers.</p>
+</div>
+
+{% endblock %}

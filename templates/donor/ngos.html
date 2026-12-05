@@ -1,0 +1,48 @@
+{% extends "donor/layout.html" %}
+
+{% block title %}Donate to an NGO - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header">
+    <h1>Donate to an NGO 💚</h1>
+    <p>Choose an NGO you would like to support.</p>
+</div>
+
+<form method="GET" action="{{ url_for('donor_ngos') }}" class="filter-bar">
+    <input type="text" name="q" value="{{ search }}" placeholder="Search by NGO name, city or work">
+    <button type="submit" class="btn btn-primary btn-small">Search</button>
+    {% if search %}<a href="{{ url_for('donor_ngos') }}" class="btn btn-outline btn-small">Clear</a>{% endif %}
+</form>
+
+{% if ngos %}
+<div class="ngo-cards">
+    {% for ngo in ngos %}
+    <div class="panel ngo-card">
+        {% if ngo["photo_file"] %}
+        <img class="ngo-card-photo" src="{{ url_for('ngo_photo', ngo_id=ngo['ngo_id']) }}" alt="{{ ngo['ngo_name'] }}" loading="lazy">
+        {% endif %}
+        <div class="ngo-card-head">
+            <div class="avatar">{{ ngo["ngo_name"][0]|upper }}</div>
+            <div>
+                <h3>{{ ngo["ngo_name"] }}</h3>
+                <p class="muted">📍 {{ ngo["city"] or "India" }} &middot; 📅 {{ ngo["event_count"] }} event{{ "s" if ngo["event_count"] != 1 }}</p>
+            </div>
+        </div>
+        <p>{{ (ngo["description"] or "This NGO has not added a description yet.")|truncate(140) }}</p>
+        {% if ngo["my_total"] > 0 %}
+            <p class="muted">You have donated {{ ngo["my_total"]|money }} so far. Thank you!</p>
+        {% endif %}
+        <a href="{{ url_for('donor_ngo_page', ngo_id=ngo['ngo_id']) }}" class="ngo-website">📷 View photos{% if ngo["gallery_count"] %} ({{ ngo["gallery_count"] }}){% endif %} &amp; details</a>
+        {% if ngo["website_url"] %}
+        <a href="{{ ngo['website_url'] }}" class="ngo-website" target="_blank" rel="noopener noreferrer nofollow">🔗 Visit website</a>
+        {% endif %}
+        <a href="{{ url_for('donor_donate', ngo_id=ngo['ngo_id']) }}" class="btn btn-primary btn-block">Donate</a>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+    <p class="empty-note">No NGO matches your search.</p>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,32 @@
+{# donor/layout.html : the common frame (sidebar + content area) for ALL donor pages #}
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dash-layout">
+
+    <!-- ========== SIDEBAR ========== -->
+    <aside class="sidebar">
+        <div class="sidebar-profile">
+            <div class="avatar">{{ session["user_name"][0]|upper }}</div>
+            <strong>{{ session["user_name"] }}</strong>
+            <small>Donor</small>
+        </div>
+
+        {% set page = request.endpoint %}
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('donor_dashboard') }}" class="{{ 'active' if page == 'donor_dashboard' }}">📊 Dashboard</a>
+            <a href="{{ url_for('donor_ngos') }}" class="{{ 'active' if page in ['donor_ngos', 'donor_donate', 'donor_ngo_page'] }}">💚 Donate to an NGO</a>
+            <a href="{{ url_for('donor_history') }}" class="{{ 'active' if page == 'donor_history' }}">🧾 My Donations</a>
+            <a href="{{ url_for('donor_profile') }}" class="{{ 'active' if page == 'donor_profile' }}">👤 My Profile</a>
+            <a href="{{ url_for('change_password') }}" class="{{ 'active' if page == 'change_password' }}">🔒 Change Password</a>
+            <a href="{{ url_for('logout') }}" class="sidebar-logout">🚪 Logout</a>
+        </nav>
+    </aside>
+
+    <!-- ========== PAGE CONTENT ========== -->
+    <section class="dash-main">
+        {% block panel %}{% endblock %}
+    </section>
+
+</div>
+{% endblock %}

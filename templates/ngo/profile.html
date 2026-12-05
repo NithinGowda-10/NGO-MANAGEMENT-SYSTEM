@@ -1,0 +1,154 @@
+{% extends "ngo/layout.html" %}
+
+{% block title %}NGO Profile - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header">
+    <h1>NGO Profile 🏢</h1>
+    <p>This information is shown to volunteers on your event pages.</p>
+</div>
+
+<div class="panel profile-panel verification-panel">
+    <div class="panel-title">
+        <h2>Verification</h2>
+        <span class="status status-{{ ngo['verification_status']|lower }}">{{ ngo["verification_status"] }}</span>
+    </div>
+
+    {% if ngo["verification_status"] == "Verified" %}
+        <p>✅ Your NGO was verified by the super admin{% if ngo["verified_on"] %} on {{ ngo["verified_on"][:10]|pretty_date }}{% endif %}.
+           Registration number: <code class="vol-code">{{ ngo["registration_number"] or "-" }}</code>
+           {% if ngo["certificate_file"] %}&middot; <a href="{{ url_for('ngo_certificate', ngo_id=ngo['ngo_id']) }}" target="_blank">View certificate</a>{% endif %}</p>
+    {% else %}
+        {% if ngo["verification_status"] == "Pending" %}
+        <p>⏳ The super admin has not checked your documents yet. You can fix a mistake below and send them again.</p>
+        {% else %}
+        <p>⛔ Your NGO was <strong>not verified</strong>.{% if ngo["verification_note"] %} Reason: <em>{{ ngo["verification_note"] }}</em>{% endif %}
+           Please correct the documents and send them again.</p>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('ngo_resubmit_verification') }}" enctype="multipart/form-data">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="registration_number">Registration number *</label>
+                    <input type="text" id="registration_number" name="registration_number"
+                           value="{{ ngo['registration_number'] or '' }}" maxlength="30" required>
+                </div>
+                <div class="form-group">
+                    <label for="certificate">Certificate (PDF, PNG or JPG, max 2 MB)</label>
+                    <input type="file" id="certificate" name="certificate" accept=".pdf,.png,.jpg,.jpeg">
+                    {% if ngo["certificate_file"] %}<small class="muted">A certificate is already uploaded
+                        (<a href="{{ url_for('ngo_certificate', ngo_id=ngo['ngo_id']) }}" target="_blank">view</a>). Choose a file only to replace it.</small>{% endif %}
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Send for verification</button>
+        </form>
+    {% endif %}
+</div>
+
+<div class="panel profile-panel">
+    <form method="POST" action="{{ url_for('ngo_profile') }}" enctype="multipart/form-data">
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="ngo_name">NGO Name *</label>
+                <input type="text" id="ngo_name" name="ngo_name" value="{{ ngo['ngo_name'] }}" required>
+            </div>
+            <div class="form-group">
+                <label for="admin_name">Admin Name *</label>
+                <input type="text" id="admin_name" name="admin_name" value="{{ ngo['admin_name'] }}" required>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="email">Email (cannot be changed)</label>
+                <input type="email" id="email" value="{{ ngo['email'] }}" disabled>
+            </div>
+            <div class="form-group">
+                <label for="phone">Phone (10 digits)</label>
+                <input type="text" id="phone" name="phone" value="{{ ngo['phone'] or '' }}" maxlength="10">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="city">City</label>
+            <input type="text" id="city" name="city" value="{{ ngo['city'] or '' }}">
+        </div>
+
+        <div class="form-group">
+            <label for="description">About your NGO</label>
+            <textarea id="description" name="description" rows="4"
+                      placeholder="What does your NGO do?">{{ ngo['description'] or '' }}</textarea>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="website_url">Website link</label>
+                <input type="text" id="website_url" name="website_url" value="{{ ngo['website_url'] or '' }}"
+                       maxlength="200" placeholder="https://www.yourngo.org">
+                <small class="muted">Volunteers and donors will see this link.</small>
+            </div>
+            <div class="form-group">
+                <label for="photo">NGO photo / logo (PNG, JPG or WEBP, max 2 MB)</label>
+                {% if ngo["photo_file"] %}
+                <div class="ngo-photo-preview">
+                    <img src="{{ url_for('ngo_photo', ngo_id=ngo['ngo_id']) }}" alt="Current photo of {{ ngo['ngo_name'] }}">
+                    <label class="check-line"><input type="checkbox" name="remove_photo" value="1"> Remove this photo</label>
+                </div>
+                {% endif %}
+                <input type="file" id="photo" name="photo" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+                {% if ngo["photo_file"] %}<small class="muted">Choose a file only to replace the current photo.</small>{% endif %}
+            </div>
+        </div>
+
+        <p class="muted">Registered since {{ ngo["created_at"][:10]|pretty_date }}</p>
+        <br>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+    </form>
+</div>
+
+<div class="panel profile-panel" id="gallery">
+    <div class="panel-title">
+        <h2>Photo gallery</h2>
+        <span class="muted">{{ gallery|length }} / {{ max_gallery }} photos</span>
+    </div>
+    <p class="muted">Volunteers and donors can see these photos on your NGO page.</p>
+
+    {% if gallery %}
+    <div class="gallery-grid">
+        {% for photo in gallery %}
+        <div class="gallery-item">
+            <img src="{{ url_for('ngo_gallery_photo', photo_id=photo['photo_id']) }}" alt="{{ photo['caption'] or 'Gallery photo' }}" loading="lazy">
+            {% if photo["caption"] %}<span>{{ photo["caption"] }}</span>{% endif %}
+            <form method="POST" action="{{ url_for('ngo_gallery_delete', photo_id=photo['photo_id']) }}"
+                  data-confirm="Delete this photo?">
+                <button type="submit" class="btn btn-danger btn-small">Delete</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-note">No photos yet. Add some below.</p>
+    {% endif %}
+
+    {% if gallery|length < max_gallery %}
+    <form method="POST" action="{{ url_for('ngo_gallery_upload') }}" enctype="multipart/form-data" class="gallery-upload">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="photos">Add photos (PNG, JPG or WEBP, max 2 MB each, up to {{ max_at_once }} at a time)</label>
+                <input type="file" id="photos" name="photos" multiple required accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+            </div>
+            <div class="form-group">
+                <label for="caption">Caption (optional, applies to the photos you choose)</label>
+                <input type="text" id="caption" name="caption" maxlength="100" placeholder="e.g. Tree plantation drive 2026">
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Upload photos</button>
+    </form>
+    {% else %}
+    <p class="muted">Your gallery is full. Delete a photo to add a new one.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

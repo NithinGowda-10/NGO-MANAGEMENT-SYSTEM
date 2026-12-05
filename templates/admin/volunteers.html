@@ -1,0 +1,47 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}Volunteer QR Codes - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header">
+    <h1>Volunteer QR Codes 🔳</h1>
+    <p>Every volunteer has one permanent QR code made from the Volunteer ID. If a volunteer lost the phone or shared the
+       code, issue a new one here: the old QR code stops working immediately. Attendance history is not affected.</p>
+</div>
+
+<form method="GET" action="{{ url_for('admin_volunteers') }}" class="filter-bar">
+    <input type="text" name="q" value="{{ search }}" placeholder="Search by name, email or Volunteer ID...">
+    <button type="submit" class="btn btn-primary">Search</button>
+    {% if search %}<a href="{{ url_for('admin_volunteers') }}" class="btn btn-outline">Clear</a>{% endif %}
+</form>
+
+<div class="panel">
+    {% if volunteers %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Volunteer</th><th>Volunteer ID</th><th>City</th><th>Registered</th><th></th></tr></thead>
+            <tbody>
+                {% for v in volunteers %}
+                <tr>
+                    <td><strong>{{ v["full_name"] }}</strong><br><small class="muted">{{ v["email"] }}</small></td>
+                    <td><code class="vol-code">{{ v["volunteer_code"] }}</code></td>
+                    <td>{{ v["city"] or "-" }}</td>
+                    <td>{{ v["created_at"][:10]|pretty_date }}</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('admin_regenerate_qr', volunteer_id=v['volunteer_id']) }}"
+                              data-confirm="Issue a NEW Volunteer ID and QR code for {{ v['full_name'] }}? The old QR code will stop working.">
+                            <button type="submit" class="btn btn-outline btn-small">Regenerate QR</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty-note">No volunteers match your search.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

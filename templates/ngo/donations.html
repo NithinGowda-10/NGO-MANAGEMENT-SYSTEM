@@ -1,0 +1,56 @@
+{% extends "ngo/layout.html" %}
+
+{% block title %}Donations - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header">
+    <h1>Donations Received 💚</h1>
+    <p>Money donors have given to your NGO.</p>
+</div>
+
+<div class="stat-cards stat-cards-4">
+    <div class="stat-card">
+        <div class="stat-icon">💰</div>
+        <div><span class="stat-value">{{ summary["total"]|money }}</span><span class="stat-label">Total Received</span></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🧾</div>
+        <div><span class="stat-value">{{ summary["count"] }}</span><span class="stat-label">Donations</span></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🙌</div>
+        <div><span class="stat-value">{{ summary["donors"] }}</span><span class="stat-label">Donors</span></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">⭐</div>
+        <div><span class="stat-value">{{ summary["largest"]|money }}</span><span class="stat-label">Largest Donation</span></div>
+    </div>
+</div>
+
+<div class="panel">
+    {% if donations %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr><th>Date</th><th>Donor</th><th>City</th><th>Amount</th><th>Message</th></tr>
+            </thead>
+            <tbody>
+                {% for d in donations %}
+                <tr>
+                    <td>{{ d["donated_on"][:10]|pretty_date }}</td>
+                    <td><strong>{{ d["full_name"] }}</strong></td>
+                    <td>{{ d["city"] or "-" }}</td>
+                    <td>{{ d["amount"]|money }}</td>
+                    <td>{{ d["message"] or "-" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty-note">No donations received yet.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

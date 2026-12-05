@@ -1,0 +1,77 @@
+{% extends "ngo/layout.html" %}
+{% from "ngo/_review_macros.html" import review_actions %}
+
+{% block title %}Applications - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<div class="dash-header">
+    <h1>Volunteer Applications 📝</h1>
+    <p>Review who wants to join your events. Pending applications are shown first.</p>
+</div>
+
+<!-- ========== FILTER BY EVENT ========== -->
+<form method="GET" action="{{ url_for('ngo_applications') }}" class="filter-bar">
+    <select name="event">
+        <option value="">All my events</option>
+        {% for event in my_events %}
+            <option value="{{ event['event_id'] }}" {{ 'selected' if event['event_id'] == event_filter }}>{{ event["title"] }}</option>
+        {% endfor %}
+    </select>
+    <input type="hidden" name="status" value="{{ active_status }}">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    {% if event_filter %}
+        <a href="{{ url_for('ngo_applications', status=(active_status or None)) }}" class="btn btn-outline">Clear</a>
+    {% endif %}
+</form>
+
+<!-- ========== STATUS TABS ========== -->
+<div class="tabs">
+    {% for tab in ["All", "Pending", "Approved", "Rejected", "Withdrawn", "Backup"] %}
+        <a href="{{ url_for('ngo_applications', status=(None if tab == 'All' else tab), event=(event_filter or None)) }}"
+           class="{{ 'active' if (active_status or 'All') == tab }}">{{ tab }} ({{ counts[tab] }})</a>
+    {% endfor %}
+</div>
+
+<div class="panel">
+    {% if applications %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr><th>Volunteer</th><th>Contact</th><th>Event</th><th>Applied On</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for item in applications %}
+                <tr>
+                    <td>
+                        <strong>{{ item["full_name"] }}</strong>
+                        {% if item["city"] %}<br><small class="muted">📍 {{ item["city"] }}</small>{% endif %}
+                        {% if item["skills"] %}<br><small class="muted">🛠 {{ item["skills"] }}</small>{% endif %}
+                    </td>
+                    <td>{{ item["email"] }}{% if item["phone"] %}<br><small class="muted">{{ item["phone"] }}</small>{% endif %}</td>
+                    <td>
+                        <a href="{{ url_for('ngo_event_detail', event_id=item['event_id']) }}"><strong>{{ item["title"] }}</strong></a><br>
+                        <small class="muted">{{ item["event_date"]|pretty_date }} &middot; {{ item["approved_count"] }}/{{ item["volunteers_required"] }} main filled</small>
+                    </td>
+                    <td>{{ item["applied_on"][:10]|pretty_date }}</td>
+                    <td><span class="status status-{{ item['status']|status_class }}">{{ item["status"] }}</span>{% if item["status"] == "Withdrawn" %}<br><small class="withdraw-note">Withdrew {{ item["withdrawn_on"][:10]|pretty_date if item["withdrawn_on"] }}{% if item["withdraw_reason"] %}: {{ item["withdraw_reason"] }}{% endif %}</small>{% endif %}</td>
+                    <td>
+                        {{ review_actions(item["application_id"], item["status"], item["attendance_status"],
+                                          item["full_name"], "applications", item["event_id"],
+                                          active_status, event_filter or '', item["event_date"] < today) }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="empty-note">
+            {% if active_status == 'Pending' %}🎉 No pending applications. You are all caught up!
+            {% elif counts['All'] == 0 %}No volunteer has applied for your events yet.
+            {% else %}Nothing to show for this filter.{% endif %}
+        </p>
+    {% endif %}
+</div>
+
+{% endblock %}

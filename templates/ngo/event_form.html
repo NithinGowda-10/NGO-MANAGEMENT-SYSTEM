@@ -1,0 +1,76 @@
+{# One form used for BOTH "Add event" and "Edit event". The variable 'mode' tells which one. #}
+{% extends "ngo/layout.html" %}
+
+{% block title %}{{ 'Add New Event' if mode == 'add' else 'Edit Event' }} - NGO Management System{% endblock %}
+
+{% block panel %}
+
+<a href="{{ url_for('ngo_events') }}" class="back-link">← Back to my events</a>
+
+<div class="dash-header">
+    <h1>{{ 'Add New Event ➕' if mode == 'add' else 'Edit Event ✏️' }}</h1>
+    <p>{{ 'Volunteers will see this event as soon as you save it.' if mode == 'add' else 'Changes are visible to volunteers immediately.' }}</p>
+</div>
+
+<div class="panel form-panel">
+    <form method="POST"
+          action="{{ url_for('ngo_event_add') if mode == 'add' else url_for('ngo_event_edit', event_id=event_id) }}">
+
+        <div class="form-group">
+            <label for="title">Event Title *</label>
+            <input type="text" id="title" name="title" maxlength="100"
+                   value="{{ form.get('title', '') }}" placeholder="e.g. Lake Cleaning Drive" required>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="category">Category *</label>
+                <select id="category" name="category" required>
+                    <option value="">-- Choose --</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat }}" {{ 'selected' if form.get('category') == cat }}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="event_date">Event Date *</label>
+                <input type="date" id="event_date" name="event_date"
+                       value="{{ form.get('event_date', '') }}"
+                       {% if mode == 'add' %}min="{{ today }}"{% endif %} required>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="location">Location *</label>
+            <input type="text" id="location" name="location"
+                   value="{{ form.get('location', '') }}" placeholder="e.g. Ulsoor Lake, Bengaluru" required>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="duration_hours">Duration (hours) *</label>
+                <input type="number" id="duration_hours" name="duration_hours" min="0.5" max="24" step="0.5"
+                       value="{{ form.get('duration_hours', '') }}" required>
+                <small class="hint">Used as the default hours when you record attendance.</small>
+            </div>
+            <div class="form-group">
+                <label for="volunteers_required">Volunteers Required *</label>
+                <input type="number" id="volunteers_required" name="volunteers_required" min="1" max="1000" step="1"
+                       value="{{ form.get('volunteers_required', '') }}" required>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="description">Description *</label>
+            <textarea id="description" name="description" rows="5"
+                      placeholder="What will volunteers do? What should they bring?" required>{{ form.get('description', '') }}</textarea>
+        </div>
+
+        <div class="action-row">
+            <button type="submit" class="btn btn-primary">{{ 'Create Event' if mode == 'add' else 'Save Changes' }}</button>
+            <a href="{{ url_for('ngo_events') }}" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
