@@ -21,7 +21,7 @@
 {% if status == 'Withdrawn' %}
 <span class="muted">Withdrawn</span>
 {% else %}
-<div class="action-row">
+<div class="action-row action-row-wrap">
 
     {# Approve is shown unless the volunteer is already approved / promoted #}
     {% if status not in ['Approved', 'Backup Approved', 'Promoted'] %}
@@ -51,7 +51,7 @@
     <form method="POST" action="{{ url_for('mark_unavailable', application_id=application_id) }}"
           data-confirm="Mark {{ name }} as unavailable? Their place becomes free for a backup volunteer.">
         {{ hidden_fields(source, event_id, filter_status, filter_event) }}
-        <button type="submit" class="btn btn-outline btn-small">Mark unavailable</button>
+        <button type="submit" class="btn btn-outline btn-small" title="Mark this volunteer as unavailable">Unavailable</button>
     </form>
     {% endif %}
 

@@ -169,7 +169,7 @@ Each event has a **main stage** and, once the main team is complete, a **backup 
 * **Database:** `Applications` gets the new statuses plus `is_backup`, `reviewed_on`, `promoted_on`, `replaces_application_id`;
   `Events` gets `backup_opened_on`. An old `ngo.db` is upgraded automatically when the app starts and all data is kept.
   The same SQL is in `two_stage_migration.sql`. No new table is needed.
-* **Tests:** `python test_two_stage.py` (temporary database, 40 checks).
+* **Tests:** `python test_two_stage.py` (temporary database, 43 checks).
 
 ## Database
 

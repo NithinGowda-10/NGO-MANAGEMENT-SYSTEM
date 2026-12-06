@@ -131,6 +131,22 @@ check("pending backup approved + promoted in one step", st(6)[0]=="Promoted" and
 check("replacement recorded for the rejected volunteer", q("SELECT replaces_application_id FROM Applications WHERE application_id=?",appid(6))[0][0]==appid(1))
 check("main team full again, requirement unchanged", stage()["main_approved"]==4 and stage()["vacancies"]==0)
 
+
+# --- NEW: outdated applications are removed automatically (Pending / Backup Pending of a past event) ---
+con=D.get_db_connection()
+past=(date.today()-timedelta(days=3)).isoformat()
+con.execute("INSERT INTO Events(ngo_id,title,description,category,location,event_date,duration_hours,volunteers_required) VALUES(?,?,?,?,?,?,?,?)",
+            (ngo,"Old Event","d","Community","Town",past,2,5))
+old_ev=con.execute("SELECT last_insert_rowid()").fetchone()[0]
+for vid,stt,flag in ((vols[0],"Pending",0),(vols[1],"Backup Pending",1),(vols[2],"Approved",0),(vols[3],"Rejected",0)):
+    con.execute("INSERT INTO Applications(volunteer_id,event_id,status,is_backup) VALUES(?,?,?,?)",(vid,old_ev,stt,flag))
+con.commit(); con.close()
+removed=A.remove_outdated_applications()
+left=[r[0] for r in q("SELECT status FROM Applications WHERE event_id=? ORDER BY status",old_ev)]
+check("outdated Pending and Backup Pending applications are deleted", removed>=2 and "Pending" not in left and "Backup Pending" not in left)
+check("Approved and Rejected history of a past event is kept", sorted(left)==["Approved","Rejected"])
+check("pending applications of upcoming events are kept", len(q("SELECT 1 FROM Applications WHERE event_id=? AND status IN ('Pending','Backup Pending')",ev))>=1)
+
 # volunteer pages render
 for i in (0,3,4,5,8):
     for url in ("/volunteer/dashboard","/volunteer/applications","/volunteer/applications?status=Backup","/volunteer/approved",f"/volunteer/events/{ev}","/volunteer/events"):
